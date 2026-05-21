@@ -1,3 +1,4 @@
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { getBasePath, isStaticMode } from '@/lib/static-mode'
 import { useDarkMode } from '@/lib/use-dark-mode'
 import { useNavLayout } from '@/lib/use-nav-controller'
@@ -13,6 +14,7 @@ import { TopLayerEntryButton } from './top-layer-entry-button'
 
 /** Mobile header with hamburger menu — matches desktop sidebar structure */
 export function MobileHeader() {
+  const messages = useUiMessages()
   const [menuOpen, setMenuOpen] = useState(false)
   const isDark = useDarkMode()
   const serverStatus = useServerStatus()
@@ -30,7 +32,7 @@ export function MobileHeader() {
           <button
             onClick={() => setMenuOpen(true)}
             className="hover:bg-muted -ml-1.5 rounded-md p-1.5"
-            aria-label="Open menu"
+            aria-label={messages.layout.openMenu}
           >
             <Menu className="h-5 w-5" />
           </button>
@@ -38,7 +40,7 @@ export function MobileHeader() {
         </div>
         <div className="flex items-center gap-2">
           <TopLayerEntryButton
-            label="Open search"
+            label={messages.layout.openSearch}
             icon={<Search className="h-4 w-4" />}
             onClick={() => vtNavController.activatePop('/search')}
           />
@@ -68,7 +70,7 @@ export function MobileHeader() {
               <button
                 onClick={closeMenu}
                 className="hover:bg-muted rounded-md p-1.5"
-                aria-label="Close menu"
+                aria-label={messages.layout.closeMenu}
               >
                 <X className="h-5 w-5" />
               </button>
@@ -86,7 +88,9 @@ export function MobileHeader() {
                         className="hover:bg-muted [&.active]:bg-primary [&.active]:text-primary-foreground flex items-center gap-2 rounded-md px-3 py-2"
                       >
                         <item.icon className="h-4 w-4 shrink-0" />
-                        <span className="font-nav text-base tracking-[0.04em]">{item.label}</span>
+                        <span className="font-nav text-base tracking-[0.04em]">
+                          {messages.nav[item.labelKey]}
+                        </span>
                       </VTLink>
                     </li>
                   ))}
@@ -99,7 +103,7 @@ export function MobileHeader() {
                   >
                     <settingsItem.icon className="h-4 w-4 shrink-0" />
                     <span className="font-nav text-base tracking-[0.04em]">
-                      {settingsItem.label}
+                      {messages.nav[settingsItem.labelKey]}
                     </span>
                   </VTLink>
                 </div>
@@ -117,7 +121,7 @@ export function MobileHeader() {
                   />
                 </div>
                 <div className="text-muted-foreground text-[10px] font-medium uppercase tracking-wider">
-                  Bottom
+                  {messages.layout.bottom}
                 </div>
                 <div className="border-border border-t pt-2">
                   <AreaNav area="bottom" tabs={navLayout.bottomTabs} onNavigate={closeMenu} />

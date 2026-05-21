@@ -1,7 +1,10 @@
+import { en } from '@/lib/i18n/locales/en'
 import { render, screen } from '@testing-library/react'
 import { createContext, type ComponentProps, type ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { ChangeView } from './change-view'
+
+const cv = en.changeView
 
 const statusMock = vi.hoisted(() => vi.fn())
 
@@ -70,9 +73,9 @@ describe('ChangeView', () => {
 
     render(<ChangeView />)
 
-    expect(screen.getByText('Change not found in the current project.')).toBeTruthy()
+    expect(screen.getByText(cv.notFoundInProject)).toBeTruthy()
     expect(screen.queryByText(/Error loading change:/)).toBeNull()
-    expect(screen.getByRole('link', { name: 'Back to Changes' }).getAttribute('href')).toBe(
+    expect(screen.getByRole('link', { name: cv.backToChanges }).getAttribute('href')).toBe(
       '/changes'
     )
   })

@@ -1,5 +1,7 @@
 import { FileExplorer, FileExplorerCodeEditor } from '@/components/file-explorer'
 import { useViewportConstrainedHeight } from '@/components/scroll-spy'
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { useArchiveFilesSubscription, useChangeFilesSubscription } from '@/lib/use-subscription'
 import type { ChangeFile } from '@openspecui/core'
 import { Loader2 } from 'lucide-react'
@@ -14,6 +16,7 @@ export function FolderEditorViewer({
   archived?: boolean
   files?: ChangeFile[]
 }) {
+  const cv = useUiMessages().changeView
   const {
     data: files,
     isLoading,
@@ -57,7 +60,7 @@ export function FolderEditorViewer({
   if (error) {
     return (
       <div className="border-destructive/50 bg-destructive/10 text-destructive rounded-md border p-4 text-sm">
-        Failed to load files: {error.message}
+        {formatMessage(cv.folderFailedToLoad, { message: error.message })}
       </div>
     )
   }
@@ -77,7 +80,7 @@ export function FolderEditorViewer({
             entries={sortedEntries}
             selectedPath={selectedPath}
             onSelect={setSelectedPath}
-            emptyState={<span>No files found for this change.</span>}
+            emptyState={<span>{archived ? cv.folderNoFilesArchived : cv.folderNoFiles}</span>}
             renderEditor={(activeFile) =>
               activeFile ? (
                 <FileExplorerCodeEditor
@@ -88,7 +91,7 @@ export function FolderEditorViewer({
                 />
               ) : (
                 <div className="text-muted-foreground flex h-full items-center justify-center">
-                  Select a file to view
+                  {cv.folderSelectFile}
                 </div>
               )
             }

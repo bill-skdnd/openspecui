@@ -1,7 +1,11 @@
+import { en } from '@/lib/i18n/locales/en'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { Settings } from './settings'
+
+const t = en.settingsTranslation
+const toc = en.settingsToc
 
 const { useConfigSubscriptionMock, staticModeMock, useServerStatusMock } = vi.hoisted(() => ({
   useConfigSubscriptionMock: vi.fn(),
@@ -306,13 +310,13 @@ describe('Settings', () => {
     render(<Settings />)
 
     await waitFor(() => expect(screen.queryByText('Loading settings...')).toBeNull())
-    expect(screen.getByRole('heading', { name: 'Translation' })).toBeTruthy()
-    expect(screen.getByRole('combobox', { name: 'Translation target language' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Direct' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Bilingual' })).toBeTruthy()
-    expect(screen.getByRole('switch', { name: 'Enable translation cache' })).toBeTruthy()
+    expect(screen.getByRole('heading', { name: toc.translation })).toBeTruthy()
+    expect(screen.getByRole('combobox', { name: t.targetLanguage })).toBeTruthy()
+    expect(screen.getByRole('button', { name: t.displayDirect })).toBeTruthy()
+    expect(screen.getByRole('button', { name: t.displayBilingual })).toBeTruthy()
+    expect(screen.getByRole('switch', { name: t.cacheLabel })).toBeTruthy()
 
-    fireEvent.click(screen.getByRole('switch', { name: 'Enable document translation' }))
+    fireEvent.click(screen.getByRole('switch', { name: t.enableLabel }))
 
     await waitFor(() =>
       expect(updateConfigMock).toHaveBeenCalledWith({ translation: { enabled: true } })

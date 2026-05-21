@@ -21,6 +21,9 @@ import {
   isCodeEditorTheme,
   type CodeEditorTheme,
 } from '@/lib/code-editor-theme'
+import { formatMessage } from '@/lib/i18n/languages'
+import type { UiMessages } from '@/lib/i18n/schema'
+import { useUiLocale, useUiMessages } from '@/lib/i18n/ui-locale-context'
 import {
   OPSX_AGENT_INVOCATION_MODE_OPTIONS,
   type OpsxAgentInvocationMode,
@@ -60,6 +63,7 @@ import {
   type SoundId,
 } from '@openspecui/core/sounds'
 import { TerminalBellSoundSchema, type TerminalBellSound } from '@openspecui/core/terminal-audio'
+import type { UiDisplayLocale } from '@openspecui/core/ui-localization'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import {
   AlertTriangle,
@@ -109,38 +113,27 @@ function formatExecutePath(command: string, args: readonly string[] = []): strin
 
 function formatTranslationCapability(
   capability: BrowserTranslationStatus | null,
-  loading: boolean
+  loading: boolean,
+  tr: UiMessages['settingsTranslation']
 ): string {
-  if (loading) return 'Checking browser translation capability...'
-  if (!capability) return 'Capability not checked yet.'
+  if (loading) return tr.capabilityChecking
+  if (!capability) return tr.capabilityNotChecked
 
   switch (capability.availability) {
     case 'available':
-      return 'Translator is ready.'
+      return tr.capabilityReady
     case 'downloadable':
-      return 'Language support can be downloaded by Chrome.'
+      return tr.capabilityDownloadable
     case 'downloading':
-      return 'Chrome is preparing translation support.'
+      return tr.capabilityDownloading
     case 'missing':
-      return capability.message ?? 'Chrome Translator API is not exposed.'
+      return capability.message ?? tr.capabilityMissing
     case 'unavailable':
-      return 'Translation is unavailable for this browser or language pair.'
+      return tr.capabilityUnavailable
     case 'error':
-      return capability.message ?? 'Unable to check translation capability.'
+      return capability.message ?? tr.capabilityError
   }
 }
-
-const INIT_TOOLS_MODE_OPTIONS: SelectOption<InitToolsMode>[] = [
-  { value: 'auto', label: 'Auto-detect tools (recommended)' },
-  { value: 'selected', label: 'Use selected tools' },
-  { value: 'all', label: 'Use all tools' },
-]
-
-const INIT_PROFILE_OVERRIDE_OPTIONS: SelectOption<InitProfileOverride>[] = [
-  { value: 'default', label: 'Use global default' },
-  { value: 'core', label: 'core' },
-  { value: 'custom', label: 'custom' },
-]
 
 const DEFAULT_TERMINAL_FONT_SIZE = 13
 const DEFAULT_TERMINAL_FONT_FAMILY = ''
@@ -155,78 +148,30 @@ const DEFAULT_TRANSLATION_TARGET_LANGUAGE = 'zh'
 const DEFAULT_TRANSLATION_DISPLAY_MODE: DocumentTranslationDisplayMode = 'direct'
 const DEFAULT_TRANSLATION_CACHE_ENABLED = false
 
-const THEME_OPTIONS = [
-  {
-    value: 'light',
-    label: (
-      <>
-        <Sun className="h-3.5 w-3.5" />
-        Light
-      </>
-    ),
-  },
-  {
-    value: 'dark',
-    label: (
-      <>
-        <Moon className="h-3.5 w-3.5" />
-        Dark
-      </>
-    ),
-  },
-  {
-    value: 'system',
-    label: (
-      <>
-        <Monitor className="h-3.5 w-3.5" />
-        System
-      </>
-    ),
-  },
-] satisfies ButtonGroupOption<Theme>[]
-
 type TerminalCursorStyle = 'block' | 'underline' | 'bar'
 
-const TERMINAL_CURSOR_STYLE_OPTIONS = [
-  { value: 'block', label: 'Block' },
-  { value: 'underline', label: 'Underline' },
-  { value: 'bar', label: 'Bar' },
-] satisfies ButtonGroupOption<TerminalCursorStyle>[]
+function buildSettingsTocItems(labels: UiMessages['settingsToc']): TocItem[] {
+  return [
+    { id: 'settings-appearance', label: labels.appearance },
+    { id: 'settings-display-language', label: labels.displayLanguage },
+    { id: 'settings-opsx-invocation', label: labels.opsxInvocation },
+    { id: 'settings-terminal', label: labels.terminal },
+    { id: 'settings-notifications', label: labels.notifications },
+    { id: 'settings-translation', label: labels.translation },
+    { id: 'settings-dashboard', label: labels.dashboard },
+    { id: 'settings-git-detail', label: labels.gitDetail },
+    { id: 'settings-project-directory', label: labels.projectDirectory },
+    { id: 'settings-cli-configuration', label: labels.cliConfiguration },
+    { id: 'settings-openspec-profile', label: labels.openspecProfile },
+    { id: 'settings-api-configuration', label: labels.apiConfiguration },
+    { id: 'settings-hosted-app', label: labels.hostedApp },
+    { id: 'settings-file-watcher', label: labels.fileWatcher },
+    { id: 'settings-init-openspec', label: labels.initOpenspec },
+  ]
+}
 
-const TRANSLATION_DISPLAY_MODE_OPTIONS = [
-  { value: 'direct', label: 'Direct' },
-  { value: 'bilingual', label: 'Bilingual' },
-] satisfies ButtonGroupOption<DocumentTranslationDisplayMode>[]
-
-const TRANSLATION_TARGET_LANGUAGE_OPTIONS = [
-  { value: 'zh', label: 'Chinese' },
-  { value: 'en', label: 'English' },
-  { value: 'ja', label: 'Japanese' },
-  { value: 'ko', label: 'Korean' },
-  { value: 'fr', label: 'French' },
-  { value: 'de', label: 'German' },
-  { value: 'es', label: 'Spanish' },
-] satisfies SelectOption<string>[]
-
-const SETTINGS_TOC_ITEMS: TocItem[] = [
-  { id: 'settings-appearance', label: 'Appearance' },
-  { id: 'settings-opsx-invocation', label: 'OPSX Invocation' },
-  { id: 'settings-terminal', label: 'Terminal' },
-  { id: 'settings-notifications', label: 'Notifications' },
-  { id: 'settings-translation', label: 'Translation' },
-  { id: 'settings-dashboard', label: 'Dashboard' },
-  { id: 'settings-git-detail', label: 'Git Detail' },
-  { id: 'settings-project-directory', label: 'Project Directory' },
-  { id: 'settings-cli-configuration', label: 'CLI Configuration' },
-  { id: 'settings-openspec-profile', label: 'OpenSpec Profile' },
-  { id: 'settings-api-configuration', label: 'API Configuration' },
-  { id: 'settings-hosted-app', label: 'Hosted App' },
-  { id: 'settings-file-watcher', label: 'File Watcher' },
-  { id: 'settings-init-openspec', label: 'Initialize OpenSpec' },
-]
-
-function tocIndex(id: string): number {
-  const index = SETTINGS_TOC_ITEMS.findIndex((item) => item.id === id)
+function tocIndex(id: string, items: TocItem[]): number {
+  const index = items.findIndex((item) => item.id === id)
   return index === -1 ? 0 : index
 }
 
@@ -239,6 +184,7 @@ function FontFamilyEditor({
   onChange: (v: string) => void
   onBlur: () => void
 }) {
+  const st = useUiMessages().settingsTerminal
   const popoverRef = useRef<HTMLDivElement>(null)
   const [customUrl, setCustomUrl] = useState('')
 
@@ -250,21 +196,21 @@ function FontFamilyEditor({
 
   return (
     <div>
-      <label className="mb-2 block text-sm font-medium">Font Family</label>
+      <label className="mb-2 block text-sm font-medium">{st.fontFamily}</label>
       <div className="flex gap-2">
         <input
           type="text"
           value={value}
           onChange={(e) => onChange(e.target.value)}
           onBlur={onBlur}
-          placeholder="e.g. JetBrains Mono, monospace"
+          placeholder={st.fontFamilyPlaceholder}
           className="bg-background border-border text-foreground focus:ring-primary flex-1 rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1"
         />
         <button
           type="button"
           popoverTarget="font-family-popover"
           className="border-border hover:bg-muted rounded-md border px-2 py-2 transition-colors"
-          aria-label="Add font"
+          aria-label={st.addFontAria}
         >
           <Plus className="h-4 w-4" />
         </button>
@@ -278,7 +224,7 @@ function FontFamilyEditor({
         className="bg-popover text-popover-foreground border-border m-auto rounded-lg border p-4 shadow-lg backdrop:bg-black/20"
       >
         <div className="w-64 space-y-3">
-          <p className="text-sm font-medium">Google Fonts</p>
+          <p className="text-sm font-medium">{st.googleFonts}</p>
           <div className="flex flex-wrap gap-1.5">
             {GOOGLE_FONT_PRESETS.map((font) => (
               <button
@@ -297,7 +243,7 @@ function FontFamilyEditor({
 
           <hr className="border-border" />
 
-          <p className="text-sm font-medium">Custom Font URL</p>
+          <p className="text-sm font-medium">{st.customFontUrl}</p>
           <div className="flex gap-1.5">
             <input
               type="text"
@@ -328,6 +274,107 @@ function FontFamilyEditor({
 }
 
 export function Settings() {
+  const messages = useUiMessages()
+  const settingsTocItems = useMemo(
+    () => buildSettingsTocItems(messages.settingsToc),
+    [messages.settingsToc]
+  )
+  const st = messages.settingsTerminal
+  const so = messages.settingsOpsx
+  const common = messages.common
+  const tr = messages.settingsTranslation
+  const sd = messages.settingsDashboard
+  const sg = messages.settingsGit
+  const scl = messages.settingsCli
+  const sp = messages.settingsProfile
+  const sa = messages.settingsApi
+  const sha = messages.settingsHostedApp
+  const sfw = messages.settingsFileWatcher
+  const si = messages.settingsInit
+  const sdlg = messages.settingsDialogs
+  const ss = messages.settings
+  const themeOptions = useMemo(
+    () =>
+      [
+        {
+          value: 'light' as const,
+          label: (
+            <>
+              <Sun className="h-3.5 w-3.5" />
+              {ss.themeLight}
+            </>
+          ),
+        },
+        {
+          value: 'dark' as const,
+          label: (
+            <>
+              <Moon className="h-3.5 w-3.5" />
+              {ss.themeDark}
+            </>
+          ),
+        },
+        {
+          value: 'system' as const,
+          label: (
+            <>
+              <Monitor className="h-3.5 w-3.5" />
+              {ss.themeSystem}
+            </>
+          ),
+        },
+      ] satisfies ButtonGroupOption<Theme>[],
+    [ss.themeDark, ss.themeLight, ss.themeSystem]
+  )
+  const translationDisplayModeOptions = useMemo(
+    () =>
+      [
+        { value: 'direct' as const, label: tr.displayDirect },
+        { value: 'bilingual' as const, label: tr.displayBilingual },
+      ] satisfies ButtonGroupOption<DocumentTranslationDisplayMode>[],
+    [tr.displayBilingual, tr.displayDirect]
+  )
+  const translationTargetLanguageOptions = useMemo(
+    () =>
+      [
+        { value: 'zh', label: tr.langZh },
+        { value: 'en', label: tr.langEn },
+        { value: 'ja', label: tr.langJa },
+        { value: 'ko', label: tr.langKo },
+        { value: 'fr', label: tr.langFr },
+        { value: 'de', label: tr.langDe },
+        { value: 'es', label: tr.langEs },
+      ] satisfies SelectOption<string>[],
+    [tr]
+  )
+  const initToolsModeOptions = useMemo(
+    () =>
+      [
+        { value: 'auto' as const, label: si.initModeAuto },
+        { value: 'selected' as const, label: si.initModeSelected },
+        { value: 'all' as const, label: si.initModeAll },
+      ] satisfies SelectOption<InitToolsMode>[],
+    [si]
+  )
+  const initProfileOverrideOptions = useMemo(
+    () =>
+      [
+        { value: 'default' as const, label: si.profileDefault },
+        { value: 'core' as const, label: si.profileCore },
+        { value: 'custom' as const, label: si.profileCustom },
+      ] satisfies SelectOption<InitProfileOverride>[],
+    [si]
+  )
+  const terminalCursorStyleOptions = useMemo(
+    () =>
+      [
+        { value: 'block' as const, label: st.cursorBlock },
+        { value: 'underline' as const, label: st.cursorUnderline },
+        { value: 'bar' as const, label: st.cursorBar },
+      ] satisfies ButtonGroupOption<TerminalCursorStyle>[],
+    [st]
+  )
+  const { locale: uiLocale, setLocale: setUiLocale } = useUiLocale()
   const [theme, setTheme] = useState<Theme>(getStoredTheme)
   const [codeEditorTheme, setCodeEditorTheme] = useState<CodeEditorTheme>(DEFAULT_CODE_EDITOR_THEME)
   const [apiUrl, setApiUrl] = useState(getApiBaseUrl() || '')
@@ -636,19 +683,22 @@ export function Settings() {
 
   const newToolsCount = selectedToolActionCounts.newCount
   const repairToolsCount = selectedToolActionCounts.repairCount
-  const selectedInitLabel = formatSelectedInitLabel(selectedToolActionCounts)
+  const selectedInitLabel = formatSelectedInitLabel(selectedToolActionCounts, si)
   const hasSelectedToolActions = newToolsCount + repairToolsCount > 0
   const isManualToolsMode = initToolsMode === 'selected'
   const autoInitDisabled = isLoadingDetectedProjectTools || !canAutoInit(detectedProjectToolIds)
   const currentInitAction = useMemo(
     () =>
-      getSettingsInitActionState({
-        mode: initToolsMode,
-        selectedLabel: selectedInitLabel,
-        autoInitDisabled,
-        hasSelectedToolActions,
-      }),
-    [autoInitDisabled, hasSelectedToolActions, initToolsMode, selectedInitLabel]
+      getSettingsInitActionState(
+        {
+          mode: initToolsMode,
+          selectedLabel: selectedInitLabel,
+          autoInitDisabled,
+          hasSelectedToolActions,
+        },
+        si
+      ),
+    [autoInitDisabled, hasSelectedToolActions, initToolsMode, selectedInitLabel, si]
   )
 
   const handleCloseInit = () => {
@@ -1012,9 +1062,17 @@ export function Settings() {
     () =>
       OPSX_AGENT_INVOCATION_MODE_OPTIONS.map((option) => ({
         ...option,
+        label:
+          option.value === 'compose'
+            ? messages.opsxInvocation.compose
+            : messages.opsxInvocation.command,
         disabled: saveOpsxConfigMutation.isPending,
       })),
-    [saveOpsxConfigMutation.isPending]
+    [
+      messages.opsxInvocation.command,
+      messages.opsxInvocation.compose,
+      saveOpsxConfigMutation.isPending,
+    ]
   )
   const refreshTranslationCapability = useCallback(
     async (targetLanguage: string, options: { initialize?: boolean } = {}) => {
@@ -1063,44 +1121,51 @@ export function Settings() {
     window.location.href = currentUrl.toString()
   }
   const [loading, setLoading] = useState(true)
+  const uiDisplayLocaleOptions = useMemo(
+    (): ButtonGroupOption<UiDisplayLocale>[] => [
+      { value: 'en', label: messages.settings.localeEn },
+      { value: 'ko', label: messages.settings.localeKo },
+    ],
+    [messages.settings.localeEn, messages.settings.localeKo]
+  )
   useEffect(() => {
     setLoading(false)
   }, [])
   if (loading) {
-    return <div className="route-loading animate-pulse">Loading settings...</div>
+    return <div className="route-loading animate-pulse">{messages.settings.loading}</div>
   }
 
   return (
     <div
       className="@container-[size] scrollbar-thin scrollbar-track-transparent h-full min-h-0 overflow-y-auto scroll-smooth"
-      style={{ timelineScope: generateTimelineScope(SETTINGS_TOC_ITEMS) } as CSSProperties}
+      style={{ timelineScope: generateTimelineScope(settingsTocItems) } as CSSProperties}
     >
       <div className="toc-page-layout min-h-full gap-6 p-4 [--toc-page-sidebar-min:14rem]">
         <div className="toc-page-content min-w-0 space-y-8">
           <h1 className="font-nav flex items-center gap-2 text-2xl font-bold">
             <SettingsIcon className="h-6 w-6 shrink-0" />
-            Settings
+            {messages.settings.title}
           </h1>
 
           {/* Theme */}
           <TocSection
             id="settings-appearance"
-            index={tocIndex('settings-appearance')}
+            index={tocIndex('settings-appearance', settingsTocItems)}
             className="space-y-4"
           >
-            <h2 className="text-lg font-semibold">Appearance</h2>
+            <h2 className="text-lg font-semibold">{messages.settings.appearance}</h2>
             <div className="border-border rounded-lg border p-4">
-              <label className="mb-3 block text-sm font-medium">Theme</label>
+              <label className="mb-3 block text-sm font-medium">{messages.settings.theme}</label>
               <ButtonGroup<Theme>
                 value={theme}
                 onChange={(nextTheme) => {
                   setTheme(nextTheme)
                   saveThemeMutation.mutate(nextTheme)
                 }}
-                options={THEME_OPTIONS}
+                options={themeOptions}
               />
               <div className="border-border/60 mt-4 border-t pt-4">
-                <label className="mb-2 block text-sm font-medium">Code Editor Theme</label>
+                <label className="mb-2 block text-sm font-medium">{ss.codeEditorTheme}</label>
                 <div className="flex items-center gap-2">
                   <Select
                     value={codeEditorTheme}
@@ -1111,7 +1176,7 @@ export function Settings() {
                         saveCodeEditorThemeMutation.mutate(nextTheme)
                       }
                     }}
-                    ariaLabel="Code Editor Theme"
+                    ariaLabel={ss.codeEditorTheme}
                     className="w-full"
                     disabled={inStaticMode || saveCodeEditorThemeMutation.isPending}
                   />
@@ -1122,9 +1187,32 @@ export function Settings() {
                   ) : null}
                 </div>
                 <p className="text-muted-foreground mt-2 text-xs">
-                  Changes apply immediately to all CodeMirror editors.
+                  {messages.settings.codeEditorThemeHelp}
                 </p>
               </div>
+            </div>
+          </TocSection>
+
+          <TocSection
+            id="settings-display-language"
+            index={tocIndex('settings-display-language', settingsTocItems)}
+            className="space-y-4"
+          >
+            <h2 className="flex items-center gap-2 text-lg font-semibold">
+              <Languages className="h-5 w-5" />
+              {messages.settings.displayLanguage}
+            </h2>
+            <div className="border-border rounded-lg border p-4">
+              <p className="text-muted-foreground mb-3 text-sm">
+                {messages.settings.displayLanguageDescription}
+              </p>
+              <ButtonGroup<UiDisplayLocale>
+                value={uiLocale}
+                onChange={(nextLocale) => {
+                  void setUiLocale(nextLocale)
+                }}
+                options={uiDisplayLocaleOptions}
+              />
             </div>
           </TocSection>
 
@@ -1133,41 +1221,39 @@ export function Settings() {
             <>
               <TocSection
                 id="settings-opsx-invocation"
-                index={tocIndex('settings-opsx-invocation')}
+                index={tocIndex('settings-opsx-invocation', settingsTocItems)}
                 className="space-y-4"
               >
                 <h2 className="flex items-center gap-2 text-lg font-semibold">
                   <Sparkles className="h-5 w-5" />
-                  OPSX Invocation
+                  {messages.settingsToc.opsxInvocation}
                 </h2>
                 <div className="border-border rounded-lg border p-4">
-                  <label className="mb-3 block text-sm font-medium">Agent invocation mode</label>
+                  <label className="mb-3 block text-sm font-medium">{so.agentInvocationMode}</label>
                   <ButtonGroup<OpsxAgentInvocationMode>
                     value={savedOpsxAgentInvocationMode}
                     onChange={(mode) => saveOpsxConfigMutation.mutate(mode)}
                     options={opsxAgentInvocationModeOptions}
                   />
-                  <p className="text-muted-foreground mt-2 text-xs">
-                    Unsupported command actions automatically keep compose mode.
-                  </p>
+                  <p className="text-muted-foreground mt-2 text-xs">{so.unsupportedCommandHint}</p>
                 </div>
               </TocSection>
 
               {/* Terminal Settings */}
               <TocSection
                 id="settings-terminal"
-                index={tocIndex('settings-terminal')}
+                index={tocIndex('settings-terminal', settingsTocItems)}
                 className="space-y-4"
               >
                 <h2 className="flex items-center gap-2 text-lg font-semibold">
                   <Terminal className="h-5 w-5" />
-                  Terminal
+                  {messages.settingsToc.terminal}
                 </h2>
                 <div className="border-border space-y-4 rounded-lg border p-4">
                   <TerminalInvocationSettings />
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium">Use Theme</label>
+                    <label className="mb-2 block text-sm font-medium">{st.useTheme}</label>
                     <div className="flex flex-wrap gap-2">
                       <ButtonGroup<TerminalThemeMode>
                         value={termUseTheme}
@@ -1180,24 +1266,24 @@ export function Settings() {
                           disabled: saveTerminalConfigMutation.isPending,
                           label:
                             value === 'app'
-                              ? 'App'
+                              ? st.themeApp
                               : value === 'system'
-                                ? 'System'
+                                ? st.themeSystem
                                 : value === 'light'
-                                  ? 'Light'
-                                  : 'Dark',
+                                  ? st.themeLight
+                                  : st.themeDark,
                         }))}
                       />
                     </div>
                     <p className="text-muted-foreground mt-2 text-xs">
-                      <code>app</code> follows the current openspecui theme. <code>system</code>{' '}
-                      follows the OS color scheme.
+                      <code>app</code> {st.useThemeHelpApp} <code>system</code>{' '}
+                      {st.useThemeHelpSystem}
                     </p>
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
-                      <label className="mb-2 block text-sm font-medium">Light Theme</label>
+                      <label className="mb-2 block text-sm font-medium">{st.lightTheme}</label>
                       <Select
                         value={termLightTheme}
                         options={terminalThemeOptions}
@@ -1205,12 +1291,12 @@ export function Settings() {
                           setTermLightTheme(next)
                           applyTerminalConfig({ lightTheme: next })
                         }}
-                        ariaLabel="Light Theme"
+                        ariaLabel={st.lightTheme}
                         className="w-full"
                       />
                     </div>
                     <div>
-                      <label className="mb-2 block text-sm font-medium">Dark Theme</label>
+                      <label className="mb-2 block text-sm font-medium">{st.darkTheme}</label>
                       <Select
                         value={termDarkTheme}
                         options={terminalThemeOptions}
@@ -1218,14 +1304,14 @@ export function Settings() {
                           setTermDarkTheme(next)
                           applyTerminalConfig({ darkTheme: next })
                         }}
-                        ariaLabel="Dark Theme"
+                        ariaLabel={st.darkTheme}
                         className="w-full"
                       />
                     </div>
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium">Renderer Engine</label>
+                    <label className="mb-2 block text-sm font-medium">{st.rendererEngine}</label>
                     <Select
                       value={termRendererEngine}
                       options={terminalRendererOptions}
@@ -1234,29 +1320,24 @@ export function Settings() {
                         if (isTerminalRendererEngine(next)) {
                           void handleRendererEngineChange(next)
                         } else {
-                          setTermRendererError(`Invalid renderer engine: ${next}`)
+                          setTermRendererError(formatMessage(st.rendererInvalid, { engine: next }))
                         }
                       }}
-                      ariaLabel="Renderer Engine"
+                      ariaLabel={st.rendererEngine}
                       className="w-full"
                     />
                     {termRendererError ? (
                       <p className="mt-2 text-xs text-red-500">{termRendererError}</p>
                     ) : (
-                      <p className="text-muted-foreground mt-2 text-xs">
-                        Switches immediately and remounts current terminal sessions.
-                      </p>
+                      <p className="text-muted-foreground mt-2 text-xs">{st.rendererEngineHelp}</p>
                     )}
                     {!isRendererEngineValid && (
-                      <p className="mt-2 text-xs text-amber-500">
-                        Current config contains an unsupported renderer value. Select a valid one to
-                        fix it.
-                      </p>
+                      <p className="mt-2 text-xs text-amber-500">{st.rendererUnsupported}</p>
                     )}
                   </div>
 
                   <div>
-                    <label className="mb-2 block text-sm font-medium">Bell Sound</label>
+                    <label className="mb-2 block text-sm font-medium">{st.bellSound}</label>
                     <SoundSettingControl
                       value={termBellSound}
                       defaultValue={DEFAULT_BELL_SOUND_ID}
@@ -1267,7 +1348,7 @@ export function Settings() {
                       onPreview={(sound?: SoundId) =>
                         void terminalBellSoundEngine.play(sound ?? termBellSound, termBellVolume)
                       }
-                      ariaLabel="Bell Sound"
+                      ariaLabel={st.bellSound}
                       previewDisabled={termBellSound === 'silent' || termBellVolume === 0}
                       volume={termBellVolume}
                       onVolumeChange={(nextVolume) => {
@@ -1280,7 +1361,7 @@ export function Settings() {
                   {/* Font Size */}
                   <div>
                     <label className="mb-2 block text-sm font-medium">
-                      Font Size: {termFontSize}px
+                      {formatMessage(st.fontSizeLabel, { size: String(termFontSize) })}
                     </label>
                     <input
                       type="range"
@@ -1312,34 +1393,36 @@ export function Settings() {
 
                   {/* Cursor Style */}
                   <div>
-                    <label className="mb-2 block text-sm font-medium">Cursor Style</label>
+                    <label className="mb-2 block text-sm font-medium">{st.cursorStyle}</label>
                     <ButtonGroup<TerminalCursorStyle>
                       value={termCursorStyle}
                       onChange={(style) => {
                         setTermCursorStyle(style)
                         applyTerminalConfig({ cursorStyle: style })
                       }}
-                      options={TERMINAL_CURSOR_STYLE_OPTIONS}
+                      options={terminalCursorStyleOptions}
                     />
                   </div>
 
                   {/* Cursor Blink */}
                   <div className="flex items-center justify-between">
-                    <label className="text-sm font-medium">Cursor Blink</label>
+                    <label className="text-sm font-medium">{st.cursorBlink}</label>
                     <Switch
                       checked={termCursorBlink}
                       onCheckedChange={(checked) => {
                         setTermCursorBlink(checked)
                         applyTerminalConfig({ cursorBlink: checked })
                       }}
-                      ariaLabel="Cursor Blink"
+                      ariaLabel={st.cursorBlink}
                     />
                   </div>
 
                   {/* Scrollback */}
                   <div>
                     <label className="mb-2 block text-sm font-medium">
-                      Scrollback Lines: {termScrollback.toLocaleString()}
+                      {formatMessage(st.scrollbackLabel, {
+                        count: termScrollback.toLocaleString(),
+                      })}
                     </label>
                     <input
                       type="range"
@@ -1387,10 +1470,10 @@ export function Settings() {
                         <Check className="h-4 w-4" />
                       ) : null}
                       {saveTerminalConfigMutation.isPending
-                        ? 'Saving...'
+                        ? common.saving
                         : terminalConfigSaved
-                          ? 'Saved'
-                          : 'Save'}
+                          ? common.saved
+                          : common.save}
                     </Button>
                   </div>
                 </div>
@@ -1398,7 +1481,7 @@ export function Settings() {
 
               <TocSection
                 id="settings-notifications"
-                index={tocIndex('settings-notifications')}
+                index={tocIndex('settings-notifications', settingsTocItems)}
                 className="space-y-4"
               >
                 <NotificationSettings
@@ -1410,22 +1493,18 @@ export function Settings() {
 
               <TocSection
                 id="settings-translation"
-                index={tocIndex('settings-translation')}
+                index={tocIndex('settings-translation', settingsTocItems)}
                 className="space-y-4"
               >
                 <h2 className="flex items-center gap-2 text-lg font-semibold">
                   <Languages className="h-5 w-5" />
-                  Translation
+                  {messages.settingsToc.translation}
                 </h2>
                 <div className="border-border space-y-4 rounded-lg border p-4">
                   <div className="flex flex-wrap items-center justify-between gap-3">
                     <div>
-                      <label className="block text-sm font-medium">
-                        Enable document translation
-                      </label>
-                      <p className="text-muted-foreground mt-1 text-sm">
-                        Uses the browser Translator API for Markdown document views.
-                      </p>
+                      <label className="block text-sm font-medium">{tr.enableLabel}</label>
+                      <p className="text-muted-foreground mt-1 text-sm">{tr.enableDescription}</p>
                     </div>
                     <Switch
                       checked={translationEnabled}
@@ -1438,17 +1517,17 @@ export function Settings() {
                           })
                         }
                       }}
-                      ariaLabel="Enable document translation"
+                      ariaLabel={tr.enableLabel}
                       disabled={saveTranslationConfigMutation.isPending}
                     />
                   </div>
 
                   <div className="grid gap-4 md:grid-cols-2">
                     <div>
-                      <label className="mb-2 block text-sm font-medium">Target Language</label>
+                      <label className="mb-2 block text-sm font-medium">{tr.targetLanguage}</label>
                       <Select
                         value={translationTargetLanguage}
-                        options={TRANSLATION_TARGET_LANGUAGE_OPTIONS}
+                        options={translationTargetLanguageOptions}
                         onValueChange={(targetLanguage) => {
                           setTranslationTargetLanguage(targetLanguage)
                           saveTranslationConfigMutation.mutate({ targetLanguage })
@@ -1458,21 +1537,21 @@ export function Settings() {
                             })
                           }
                         }}
-                        ariaLabel="Translation target language"
+                        ariaLabel={tr.targetLanguage}
                         disabled={saveTranslationConfigMutation.isPending}
                         className="w-full"
                       />
                     </div>
 
                     <div>
-                      <label className="mb-2 block text-sm font-medium">Display Mode</label>
+                      <label className="mb-2 block text-sm font-medium">{tr.displayMode}</label>
                       <ButtonGroup<DocumentTranslationDisplayMode>
                         value={translationDisplayMode}
                         onChange={(displayMode) => {
                           setTranslationDisplayMode(displayMode)
                           saveTranslationConfigMutation.mutate({ displayMode })
                         }}
-                        options={TRANSLATION_DISPLAY_MODE_OPTIONS}
+                        options={translationDisplayModeOptions}
                       />
                     </div>
                   </div>
@@ -1491,7 +1570,8 @@ export function Settings() {
                     <span className="text-muted-foreground">
                       {formatTranslationCapability(
                         translationCapability,
-                        translationCapabilityLoading
+                        translationCapabilityLoading,
+                        tr
                       )}
                     </span>
                     <Button
@@ -1505,17 +1585,15 @@ export function Settings() {
                       disabled={translationCapabilityLoading}
                     >
                       <RefreshCw className="h-3.5 w-3.5" />
-                      Check
+                      {tr.check}
                     </Button>
                   </div>
 
                   <div className="border-border/60 space-y-3 border-t pt-3">
                     <div className="flex flex-wrap items-center justify-between gap-3">
                       <div>
-                        <label className="block text-sm font-medium">Translation cache</label>
-                        <p className="text-muted-foreground mt-1 text-sm">
-                          Stores validated browser translation projections in the shared user cache.
-                        </p>
+                        <label className="block text-sm font-medium">{tr.cacheLabel}</label>
+                        <p className="text-muted-foreground mt-1 text-sm">{tr.cacheDescription}</p>
                       </div>
                       <Switch
                         checked={translationCacheEnabled}
@@ -1524,7 +1602,7 @@ export function Settings() {
                           saveTranslationConfigMutation.mutate({ cacheEnabled: checked })
                           if (checked) void refetchTranslationCacheStats()
                         }}
-                        ariaLabel="Enable translation cache"
+                        ariaLabel={tr.cacheLabel}
                         disabled={saveTranslationConfigMutation.isPending}
                       />
                     </div>
@@ -1532,7 +1610,7 @@ export function Settings() {
                     {translationCacheEnabled ? (
                       <div className="grid gap-3 md:grid-cols-[minmax(12rem,1fr)_auto]">
                         <label className="block text-sm font-medium">
-                          Entry limit
+                          {tr.entryLimit}
                           <input
                             type="number"
                             min={100}
@@ -1569,7 +1647,7 @@ export function Settings() {
                             disabled={cleanTranslationCacheMutation.isPending}
                           >
                             <RotateCcw className="h-3.5 w-3.5" />
-                            Clean
+                            {tr.clean}
                           </Button>
                           <Button
                             size="sm"
@@ -1582,13 +1660,16 @@ export function Settings() {
                             disabled={clearTranslationCacheMutation.isPending}
                           >
                             <XCircle className="h-3.5 w-3.5" />
-                            Clear
+                            {tr.clear}
                           </Button>
                         </div>
                         <p className="text-muted-foreground text-xs md:col-span-2">
                           {translationCacheStats
-                            ? `${translationCacheStats.entries} / ${translationCacheStats.entryLimit} entries`
-                            : 'Cache stats unavailable.'}
+                            ? formatMessage(tr.cacheStats, {
+                                entries: String(translationCacheStats.entries),
+                                limit: String(translationCacheStats.entryLimit),
+                              })
+                            : tr.cacheStatsUnavailable}
                         </p>
                       </div>
                     ) : null}
@@ -1599,7 +1680,7 @@ export function Settings() {
                   savedTranslationConfig.displayMode !== translationDisplayMode ||
                   savedTranslationConfig.cacheEnabled !== translationCacheEnabled ||
                   savedTranslationCacheEntryLimit !== translationCacheEntryLimit ? (
-                    <p className="text-muted-foreground text-xs">Saving translation settings...</p>
+                    <p className="text-muted-foreground text-xs">{tr.savingSettings}</p>
                   ) : null}
                 </div>
               </TocSection>
@@ -1607,20 +1688,17 @@ export function Settings() {
               {/* Dashboard Settings */}
               <TocSection
                 id="settings-dashboard"
-                index={tocIndex('settings-dashboard')}
+                index={tocIndex('settings-dashboard', settingsTocItems)}
                 className="space-y-4"
               >
                 <h2 className="flex items-center gap-2 text-lg font-semibold">
                   <LayoutDashboard className="h-5 w-5" />
-                  Dashboard
+                  {messages.settingsToc.dashboard}
                 </h2>
                 <div className="border-border space-y-4 rounded-lg border p-4">
                   <div>
-                    <label className="mb-2 block text-sm font-medium">Trend Point Limit</label>
-                    <p className="text-muted-foreground mb-3 text-sm">
-                      Max data points kept per top metric card trend (server-shared in-memory
-                      history).
-                    </p>
+                    <label className="mb-2 block text-sm font-medium">{sd.trendPointLimit}</label>
+                    <p className="text-muted-foreground mb-3 text-sm">{sd.trendDescription}</p>
                     <div className="flex gap-2">
                       <input
                         type="number"
@@ -1649,38 +1727,30 @@ export function Settings() {
                         activity={dashboardTrendPointLimitSaved}
                       >
                         {saveDashboardConfigMutation.isPending
-                          ? 'Saving...'
+                          ? common.saving
                           : dashboardTrendPointLimitSaved
-                            ? 'Saved'
-                            : 'Save'}
+                            ? common.saved
+                            : common.save}
                       </Button>
                     </div>
-                    <p className="text-muted-foreground mt-2 text-xs">
-                      Allowed range: 20-500. Lower values reduce memory and increase visual
-                      smoothing.
-                    </p>
+                    <p className="text-muted-foreground mt-2 text-xs">{sd.trendRangeHint}</p>
                   </div>
                 </div>
               </TocSection>
 
               <TocSection
                 id="settings-git-detail"
-                index={tocIndex('settings-git-detail')}
+                index={tocIndex('settings-git-detail', settingsTocItems)}
                 className="space-y-4"
               >
                 <h2 className="flex items-center gap-2 text-lg font-semibold">
                   <GitCommitHorizontal className="h-5 w-5" />
-                  Git Detail
+                  {messages.settingsToc.gitDetail}
                 </h2>
                 <div className="border-border space-y-4 rounded-lg border p-4">
                   <div>
-                    <label className="mb-2 block text-sm font-medium">
-                      Eager Patch Line Budget
-                    </label>
-                    <p className="text-muted-foreground mb-3 text-sm">
-                      Server-side line budget for the initial Git detail payload. Files are included
-                      as a prefix, and the file that crosses the budget still ships eagerly.
-                    </p>
+                    <label className="mb-2 block text-sm font-medium">{sg.eagerPatchBudget}</label>
+                    <p className="text-muted-foreground mb-3 text-sm">{sg.description}</p>
                     <div className="flex gap-2">
                       <input
                         type="number"
@@ -1709,15 +1779,13 @@ export function Settings() {
                         activity={gitDiffEagerLineBudgetSaved}
                       >
                         {saveGitConfigMutation.isPending
-                          ? 'Saving...'
+                          ? common.saving
                           : gitDiffEagerLineBudgetSaved
-                            ? 'Saved'
-                            : 'Save'}
+                            ? common.saved
+                            : common.save}
                       </Button>
                     </div>
-                    <p className="text-muted-foreground mt-2 text-xs">
-                      Set to `0` to force fully lazy patch loading. Default is `1000`.
-                    </p>
+                    <p className="text-muted-foreground mt-2 text-xs">{sg.lazyHint}</p>
                   </div>
                 </div>
               </TocSection>
@@ -1725,17 +1793,17 @@ export function Settings() {
               {/* Project Directory */}
               <TocSection
                 id="settings-project-directory"
-                index={tocIndex('settings-project-directory')}
+                index={tocIndex('settings-project-directory', settingsTocItems)}
                 className="space-y-4"
               >
-                <h2 className="text-lg font-semibold">Project Directory</h2>
+                <h2 className="text-lg font-semibold">{messages.settingsToc.projectDirectory}</h2>
                 <div className="border-border rounded-lg border p-4">
                   <div className="flex items-start gap-2">
                     <FolderOpen className="text-muted-foreground mt-1 h-4 w-4 shrink-0" />
                     {serverStatus.projectDir ? (
                       <CopyablePath path={serverStatus.projectDir} className="flex-1" />
                     ) : (
-                      <span className="text-muted-foreground text-sm">Loading...</span>
+                      <span className="text-muted-foreground text-sm">{common.loading}</span>
                     )}
                   </div>
                 </div>
@@ -1744,36 +1812,34 @@ export function Settings() {
               {/* CLI Configuration */}
               <TocSection
                 id="settings-cli-configuration"
-                index={tocIndex('settings-cli-configuration')}
+                index={tocIndex('settings-cli-configuration', settingsTocItems)}
                 className="space-y-4"
               >
-                <h2 className="text-lg font-semibold">CLI Configuration</h2>
+                <h2 className="text-lg font-semibold">{messages.settingsToc.cliConfiguration}</h2>
                 <div className="border-border space-y-4 rounded-lg border p-4">
                   {/* Global CLI Detection */}
                   <div>
-                    <label className="mb-2 block text-sm font-medium">Global CLI Detection</label>
+                    <label className="mb-2 block text-sm font-medium">{scl.globalDetection}</label>
                     <div className="mb-2 flex items-center gap-2">
                       {isSniffingCli ? (
                         <span className="text-muted-foreground flex items-center gap-2 text-sm">
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Detecting global openspec command...
+                          {scl.detecting}
                         </span>
                       ) : cliSniffResult?.hasGlobal ? (
                         <div className="flex flex-col gap-1">
                           <span className="flex items-center gap-2 text-sm text-green-600">
                             <CheckCircle className="h-4 w-4" />
-                            Global CLI installed:{' '}
-                            <code className="bg-muted rounded px-1">
-                              openspec {cliSniffResult.version}
-                            </code>
+                            {formatMessage(scl.globalInstalled, {
+                              version: cliSniffResult.version ?? '',
+                            })}
                           </span>
                           {cliSniffResult.hasUpdate && cliSniffResult.latestVersion && (
                             <span className="flex items-center gap-2 text-sm text-amber-600">
                               <ArrowUp className="h-4 w-4" />
-                              Update available:{' '}
-                              <code className="bg-muted rounded px-1">
-                                v{cliSniffResult.latestVersion}
-                              </code>
+                              {formatMessage(scl.updateAvailable, {
+                                version: cliSniffResult.latestVersion,
+                              })}
                             </span>
                           )}
                         </div>
@@ -1781,14 +1847,13 @@ export function Settings() {
                         <div className="flex flex-col gap-1">
                           <span className="flex items-center gap-2 text-sm text-yellow-600">
                             <XCircle className="h-4 w-4" />
-                            Global CLI not found
+                            {scl.globalNotFound}
                           </span>
                           {cliSniffResult?.latestVersion && (
                             <span className="text-muted-foreground text-xs">
-                              Latest version:{' '}
-                              <code className="bg-muted rounded px-1">
-                                v{cliSniffResult.latestVersion}
-                              </code>
+                              {formatMessage(scl.latestVersion, {
+                                version: cliSniffResult.latestVersion,
+                              })}
                             </span>
                           )}
                         </div>
@@ -1805,36 +1870,32 @@ export function Settings() {
                             {cliSniffResult?.hasUpdate ? (
                               <>
                                 <ArrowUp className="h-4 w-4" />
-                                Update to v{cliSniffResult.latestVersion}
+                                {formatMessage(scl.updateTo, {
+                                  version: cliSniffResult.latestVersion ?? '',
+                                })}
                               </>
                             ) : (
                               <>
                                 <Download className="h-4 w-4" />
-                                Install Globally
+                                {scl.installGlobally}
                               </>
                             )}
                           </button>
-                          <span className="text-muted-foreground text-xs">
-                            Run:{' '}
-                            <code className="bg-muted rounded px-1">
-                              npm install -g @fission-ai/openspec
-                            </code>
-                          </span>
+                          <span className="text-muted-foreground text-xs">{scl.runInstall}</span>
                         </div>
                       )}
                     {cliSniffResult?.error && (
                       <p className="mt-1 text-sm text-red-500">
-                        Detection error: {cliSniffResult.error}
+                        {formatMessage(scl.detectionError, { error: cliSniffResult.error })}
                       </p>
                     )}
                   </div>
 
                   {/* CLI Command Override */}
                   <div className="border-border border-t pt-3">
-                    <label className="mb-2 block text-sm font-medium">Execute Path</label>
+                    <label className="mb-2 block text-sm font-medium">{scl.executePath}</label>
                     <p className="text-muted-foreground mb-3 text-sm">
-                      Override the runner command used to execute OpenSpec. Leave empty to
-                      auto-resolve.
+                      {scl.executePathDescription}
                     </p>
                     <div className="flex gap-2">
                       <input
@@ -1850,15 +1911,15 @@ export function Settings() {
                         activity={cliCommandSaved}
                       >
                         {saveCliCommandMutation.isPending
-                          ? 'Saving...'
+                          ? common.saving
                           : cliCommandSaved
-                            ? 'Saved'
-                            : 'Save'}
+                            ? common.saved
+                            : common.save}
                       </Button>
                     </div>
                     {config?.cli?.command && (
                       <p className="text-muted-foreground mt-2 text-xs">
-                        Saved execute path:{' '}
+                        {scl.savedExecutePath}{' '}
                         <code className="bg-muted rounded px-1">
                           {formatExecutePath(config.cli.command, config.cli.args ?? [])}
                         </code>
@@ -1870,27 +1931,29 @@ export function Settings() {
                   <div className="border-border border-t pt-3">
                     <div className="flex items-center gap-2">
                       <Terminal className="text-muted-foreground h-4 w-4" />
-                      <span className="text-sm font-medium">CLI Status:</span>
+                      <span className="text-sm font-medium">{scl.cliStatus}</span>
                       {isCheckingCli ? (
                         <span className="text-muted-foreground flex items-center gap-1 text-sm">
                           <Loader2 className="h-4 w-4 animate-spin" />
-                          Checking...
+                          {scl.checking}
                         </span>
                       ) : cliAvailability?.available ? (
                         <span className="flex items-center gap-1 text-sm text-green-600">
                           <CheckCircle className="h-4 w-4" />
-                          Available {cliAvailability.version && `(${cliAvailability.version})`}
+                          {formatMessage(scl.available, {
+                            version: cliAvailability.version ? `(${cliAvailability.version})` : '',
+                          })}
                         </span>
                       ) : (
                         <span className="flex items-center gap-1 text-sm text-red-600">
                           <XCircle className="h-4 w-4" />
-                          Not available
+                          {scl.notAvailable}
                         </span>
                       )}
                     </div>
                     {effectiveCliCommand && (
                       <p className="text-muted-foreground ml-6 mt-1 text-sm">
-                        Effective execute path:{' '}
+                        {scl.effectivePath}{' '}
                         <code className="bg-muted rounded px-1">{effectiveCliCommand}</code>
                       </p>
                     )}
@@ -1898,7 +1961,7 @@ export function Settings() {
                       <p className="text-muted-foreground ml-6 mt-1 text-sm">
                         {cliAvailability.error}
                         <br />
-                        Set an explicit execute path above to recover quickly.
+                        {scl.recoverHint}
                       </p>
                     )}
                   </div>
@@ -1908,21 +1971,23 @@ export function Settings() {
               {/* OpenSpec Profile & Sync */}
               <TocSection
                 id="settings-openspec-profile"
-                index={tocIndex('settings-openspec-profile')}
+                index={tocIndex('settings-openspec-profile', settingsTocItems)}
                 className="space-y-4"
               >
-                <h2 className="text-lg font-semibold">OpenSpec Profile &amp; Sync</h2>
+                <h2 className="text-lg font-semibold">
+                  {messages.settingsToc.openspecProfileSync}
+                </h2>
                 <div className="border-border space-y-4 rounded-lg border p-4">
                   {isLoadingOpsxProfileState ? (
                     <div className="text-muted-foreground flex items-center gap-2 text-sm">
                       <Loader2 className="h-4 w-4 animate-spin" />
-                      Loading profile state...
+                      {sp.loading}
                     </div>
                   ) : !opsxProfileState?.available ? (
                     <div className="space-y-2">
                       <div className="flex items-center gap-2 text-sm text-red-600">
                         <XCircle className="h-4 w-4" />
-                        Unable to read profile state from OpenSpec CLI.
+                        {sp.unreadable}
                       </div>
                       {opsxProfileState?.error && (
                         <p className="text-muted-foreground text-xs">{opsxProfileState.error}</p>
@@ -1932,11 +1997,11 @@ export function Settings() {
                     <>
                       <div className="grid gap-2 sm:grid-cols-2">
                         <div className="border-border bg-muted/30 rounded-md border px-3 py-2">
-                          <div className="text-muted-foreground text-xs">Profile</div>
+                          <div className="text-muted-foreground text-xs">{sp.profile}</div>
                           <div className="mt-1 text-sm font-medium">{opsxProfileState.profile}</div>
                         </div>
                         <div className="border-border bg-muted/30 rounded-md border px-3 py-2">
-                          <div className="text-muted-foreground text-xs">Delivery</div>
+                          <div className="text-muted-foreground text-xs">{sp.delivery}</div>
                           <div className="mt-1 text-sm font-medium">
                             {opsxProfileState.delivery}
                           </div>
@@ -1944,7 +2009,7 @@ export function Settings() {
                       </div>
 
                       <div>
-                        <div className="text-muted-foreground mb-1 text-xs">Workflows</div>
+                        <div className="text-muted-foreground mb-1 text-xs">{sp.workflows}</div>
                         <div className="flex flex-wrap gap-1.5">
                           {opsxProfileState.workflows.length > 0 ? (
                             opsxProfileState.workflows.map((workflow) => (
@@ -1956,7 +2021,7 @@ export function Settings() {
                               </span>
                             ))
                           ) : (
-                            <span className="text-muted-foreground text-xs">(none)</span>
+                            <span className="text-muted-foreground text-xs">{sp.none}</span>
                           )}
                         </div>
                       </div>
@@ -1965,16 +2030,16 @@ export function Settings() {
                         {opsxProfileState.driftStatus === 'drift' ? (
                           <span className="flex items-center gap-1.5 text-sm text-amber-600">
                             <AlertTriangle className="h-4 w-4" />
-                            Global profile is not fully applied to this project.
+                            {sp.drift}
                           </span>
                         ) : opsxProfileState.driftStatus === 'in-sync' ? (
                           <span className="flex items-center gap-1.5 text-sm text-green-600">
                             <CheckCircle className="h-4 w-4" />
-                            Project files are in sync with global profile.
+                            {sp.inSync}
                           </span>
                         ) : (
                           <span className="text-muted-foreground text-sm">
-                            Drift status unavailable.
+                            {sp.driftUnavailable}
                           </span>
                         )}
                         {opsxProfileState.warningText && (
@@ -1996,7 +2061,7 @@ export function Settings() {
                           ) : (
                             <RefreshCw className="h-4 w-4" />
                           )}
-                          Run openspec update
+                          {sp.runUpdate}
                         </button>
                         <button
                           type="button"
@@ -2009,7 +2074,7 @@ export function Settings() {
                           ) : (
                             <Check className="h-4 w-4" />
                           )}
-                          Set profile to core
+                          {sp.setCore}
                         </button>
                         <button
                           type="button"
@@ -2017,21 +2082,13 @@ export function Settings() {
                           className="border-border hover:bg-muted inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-sm"
                         >
                           <RefreshCw className="h-4 w-4" />
-                          Refresh state
+                          {sp.refreshState}
                         </button>
                       </div>
 
-                      <p className="text-muted-foreground text-xs">
-                        Note: <code className="bg-muted rounded px-1">openspec update</code> follows
-                        OpenSpec CLI profile behavior and prunes deselected workflow command/skill
-                        files.
-                      </p>
+                      <p className="text-muted-foreground text-xs">{sp.updateNote}</p>
 
-                      <p className="text-muted-foreground text-xs">
-                        For interactive custom profile editing, run{' '}
-                        <code className="bg-muted rounded px-1">openspec config profile</code> in a
-                        local terminal.
-                      </p>
+                      <p className="text-muted-foreground text-xs">{sp.profileEditNote}</p>
                     </>
                   )}
                 </div>
@@ -2040,17 +2097,14 @@ export function Settings() {
               {/* API Configuration */}
               <TocSection
                 id="settings-api-configuration"
-                index={tocIndex('settings-api-configuration')}
+                index={tocIndex('settings-api-configuration', settingsTocItems)}
                 className="space-y-4"
               >
-                <h2 className="text-lg font-semibold">API Configuration</h2>
+                <h2 className="text-lg font-semibold">{messages.settingsToc.apiConfiguration}</h2>
                 <div className="border-border space-y-4 rounded-lg border p-4">
                   <div>
-                    <label className="mb-2 block text-sm font-medium">API Server URL</label>
-                    <p className="text-muted-foreground mb-3 text-sm">
-                      Leave empty for same-origin requests. Set a custom URL to connect to a
-                      different server.
-                    </p>
+                    <label className="mb-2 block text-sm font-medium">{sa.serverUrl}</label>
+                    <p className="text-muted-foreground mb-3 text-sm">{sa.description}</p>
                     <div className="flex gap-2">
                       <input
                         type="text"
@@ -2060,12 +2114,13 @@ export function Settings() {
                         className="border-border bg-background text-foreground flex-1 rounded-md border px-3 py-2"
                       />
                       <Button onClick={handleApiUrlChange} activity={apiUrlApplied}>
-                        {apiUrlApplied ? 'Applied' : 'Apply'}
+                        {apiUrlApplied ? sa.applied : sa.apply}
                       </Button>
                     </div>
                     {getApiBaseUrl() && (
                       <p className="text-muted-foreground mt-2 text-sm">
-                        Current: <code className="bg-muted rounded px-1">{getApiBaseUrl()}</code>
+                        {sa.current}{' '}
+                        <code className="bg-muted rounded px-1">{getApiBaseUrl()}</code>
                       </p>
                     )}
                   </div>
@@ -2074,19 +2129,14 @@ export function Settings() {
 
               <TocSection
                 id="settings-hosted-app"
-                index={tocIndex('settings-hosted-app')}
+                index={tocIndex('settings-hosted-app', settingsTocItems)}
                 className="space-y-4"
               >
-                <h2 className="text-lg font-semibold">Hosted App</h2>
+                <h2 className="text-lg font-semibold">{messages.settingsToc.hostedApp}</h2>
                 <div className="border-border space-y-4 rounded-lg border p-4">
                   <div>
-                    <label className="mb-2 block text-sm font-medium">Base URL</label>
-                    <p className="text-muted-foreground mb-3 text-sm">
-                      Used by <code className="bg-muted rounded px-1">openspecui --app</code> when
-                      no explicit base URL is passed. Leave empty to use the official app shell.
-                      Reusing an installed PWA only works when that PWA was installed from this same
-                      shell origin.
-                    </p>
+                    <label className="mb-2 block text-sm font-medium">{sha.baseUrl}</label>
+                    <p className="text-muted-foreground mb-3 text-sm">{sha.description}</p>
                     <div className="flex gap-2">
                       <input
                         type="text"
@@ -2101,14 +2151,14 @@ export function Settings() {
                         activity={appBaseUrlSaved}
                       >
                         {saveAppBaseUrlMutation.isPending
-                          ? 'Saving...'
+                          ? common.saving
                           : appBaseUrlSaved
-                            ? 'Saved'
-                            : 'Save'}
+                            ? common.saved
+                            : common.save}
                       </Button>
                     </div>
                     <p className="text-muted-foreground mt-2 text-sm">
-                      Effective default:{' '}
+                      {sha.effectiveDefault}
                       <code className="bg-muted rounded px-1">
                         {savedAppBaseUrl || OFFICIAL_APP_BASE_URL}
                       </code>
@@ -2120,81 +2170,64 @@ export function Settings() {
               {/* File Watcher Info */}
               <TocSection
                 id="settings-file-watcher"
-                index={tocIndex('settings-file-watcher')}
+                index={tocIndex('settings-file-watcher', settingsTocItems)}
                 className="space-y-4"
               >
-                <h2 className="text-lg font-semibold">File Watcher</h2>
+                <h2 className="text-lg font-semibold">{messages.settingsToc.fileWatcher}</h2>
                 <div className="border-border rounded-lg border p-4">
-                  <p className="text-muted-foreground mb-3 text-sm">
-                    File watcher is configured on the server side. Check the status bar at the
-                    bottom of the page to see if file watching is enabled.
-                  </p>
+                  <p className="text-muted-foreground mb-3 text-sm">{sfw.description}</p>
                   <div className="flex items-center gap-2 text-sm">
                     <Link2 className="h-4 w-4 text-green-500" />
-                    <span>Enabled: Real-time updates when files change</span>
+                    <span>{sfw.enabled}</span>
                   </div>
                   <div className="mt-2 flex items-center gap-2 text-sm">
                     <Unlink2 className="h-4 w-4 text-yellow-500" />
-                    <span>Disabled: Manual refresh required</span>
+                    <span>{sfw.disabled}</span>
                   </div>
-                  <p className="text-muted-foreground mt-3 text-sm">
-                    To disable file watching, restart the server with{' '}
-                    <code className="bg-muted rounded px-1">--no-watch</code> flag.
-                  </p>
+                  <p className="text-muted-foreground mt-3 text-sm">{sfw.disableHint}</p>
                 </div>
               </TocSection>
 
               {/* Initialize OpenSpec */}
               <TocSection
                 id="settings-init-openspec"
-                index={tocIndex('settings-init-openspec')}
+                index={tocIndex('settings-init-openspec', settingsTocItems)}
                 className="space-y-4"
               >
-                <h2 className="text-lg font-semibold">Initialize OpenSpec</h2>
+                <h2 className="text-lg font-semibold">{messages.settingsToc.initOpenspec}</h2>
                 <div className="border-border space-y-4 rounded-lg border p-4">
-                  <p className="text-muted-foreground text-sm">
-                    Create the OpenSpec directory structure in the current project. This will create{' '}
-                    <code className="bg-muted rounded px-1">openspec/</code> with specs, changes,
-                    and archive directories.
-                  </p>
+                  <p className="text-muted-foreground text-sm">{si.description}</p>
                   <div className="grid gap-3 md:grid-cols-2">
                     <label className="space-y-1.5">
-                      <span className="text-sm font-medium">Init Mode</span>
+                      <span className="text-sm font-medium">{si.initMode}</span>
                       <Select
                         value={initToolsMode}
-                        options={INIT_TOOLS_MODE_OPTIONS}
+                        options={initToolsModeOptions}
                         onValueChange={setInitToolsMode}
-                        ariaLabel="Init Mode"
+                        ariaLabel={si.initMode}
                         className="w-full"
                       />
-                      <p className="text-muted-foreground text-xs">
-                        OpenSpec CLI can auto-detect existing tool directories. OpenSpecUI 3.x uses
-                        OpenSpec CLI 1.3.x as the current tool line.
-                      </p>
+                      <p className="text-muted-foreground text-xs">{si.initModeHint}</p>
                     </label>
 
                     <label className="space-y-1.5">
-                      <span className="text-sm font-medium">Profile Override</span>
+                      <span className="text-sm font-medium">{si.profileOverride}</span>
                       <Select
                         value={initProfileOverride}
-                        options={INIT_PROFILE_OVERRIDE_OPTIONS}
+                        options={initProfileOverrideOptions}
                         onValueChange={setInitProfileOverride}
-                        ariaLabel="Profile Override"
+                        ariaLabel={si.profileOverride}
                         className="w-full"
                       />
-                      <p className="text-muted-foreground text-xs">
-                        Adds <code className="bg-muted rounded px-1">--profile</code> when set.
-                      </p>
+                      <p className="text-muted-foreground text-xs">{si.profileOverrideHint}</p>
                     </label>
                   </div>
                   {/* Tool Selection */}
                   <div className={`space-y-4 ${isManualToolsMode ? '' : 'opacity-60'}`}>
                     <div className="flex items-start justify-between gap-3">
                       <div className="space-y-1">
-                        <label className="text-sm font-medium">AI Tools Configuration</label>
-                        <p className="text-muted-foreground text-sm">
-                          Color encodes current init state. Hover a tool for the exact status.
-                        </p>
+                        <label className="text-sm font-medium">{si.aiTools}</label>
+                        <p className="text-muted-foreground text-sm">{si.aiToolsHint}</p>
                       </div>
                       <button
                         onClick={toggleAllTools}
@@ -2203,14 +2236,14 @@ export function Settings() {
                       >
                         {selectedTools.length > 0 &&
                         selectedTools.length === selectableToolIds.length
-                          ? 'Deselect All'
-                          : 'Select All'}
+                          ? si.deselectAll
+                          : si.selectAll}
                       </button>
                     </div>
 
                     <div>
                       <p className="text-muted-foreground mb-2 text-xs font-medium">
-                        Natively supported providers (OpenSpec custom commands + skills)
+                        {si.nativeProviders}
                       </p>
                       <div className="grid grid-cols-2 gap-2 sm:grid-cols-3 md:grid-cols-4">
                         {nativeTools.map((tool) => {
@@ -2222,11 +2255,13 @@ export function Settings() {
                             toolInitStateById.get(tool.value)?.legacyCommandWorkflows ?? []
                           const statusTitle = initialized
                             ? legacyCommandWorkflows.length > 0
-                              ? `Initialized: legacy-compatible command paths detected for ${legacyCommandWorkflows.join(', ')}`
-                              : 'Initialized: exact match for current delivery/workflows'
+                              ? formatMessage(si.toolInitializedLegacy, {
+                                  workflows: legacyCommandWorkflows.join(', '),
+                                })
+                              : si.toolInitializedExact
                             : repairable
-                              ? 'Partial: detected artifacts need repair for current delivery/workflows'
-                              : 'Uninitialized: no generated artifacts detected'
+                              ? si.toolPartial
+                              : si.toolUninitialized
                           return (
                             <button
                               key={tool.value}
@@ -2260,15 +2295,21 @@ export function Settings() {
                     <div className="text-muted-foreground flex flex-wrap gap-4 text-xs">
                       <span className="inline-flex items-center gap-1">
                         <span className="h-2 w-2 rounded-full bg-emerald-500/50" />
-                        {initializedToolsCount} initialized
+                        {formatMessage(si.initializedCount, {
+                          count: String(initializedToolsCount),
+                        })}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <span className="h-2 w-2 rounded-full bg-amber-500/50" />
-                        {repairableToolsCount} repair needed
+                        {formatMessage(si.repairCount, {
+                          count: String(repairableToolsCount),
+                        })}
                       </span>
                       <span className="inline-flex items-center gap-1">
                         <span className="bg-primary/50 h-2 w-2 rounded-full" />
-                        {selectedTools.length} selected
+                        {formatMessage(si.selectedCount, {
+                          count: String(selectedTools.length),
+                        })}
                       </span>
                     </div>
                   </div>
@@ -2286,19 +2327,16 @@ export function Settings() {
                     <label className="border-border bg-background/50 flex min-w-0 flex-col gap-1 rounded-md border px-3 py-2">
                       <span className="flex flex-wrap items-center justify-between gap-3">
                         <span className="break-word text-xs font-medium leading-4">
-                          Force non-interactive init
+                          {si.forceInit}
                         </span>
                         <Switch
                           checked={initForce}
                           onCheckedChange={setInitForce}
-                          ariaLabel="Force non-interactive init"
+                          ariaLabel={si.forceInit}
                         />
                       </span>
                       <span className="text-muted-foreground text-[11px] leading-4">
-                        Enabled by default so{' '}
-                        <code className="bg-muted rounded px-1">openspec init --tools ...</code>{' '}
-                        also writes{' '}
-                        <code className="bg-muted rounded px-1">openspec/config.yaml</code>.
+                        {si.forceInitHint}
                       </span>
                     </label>
                   </div>
@@ -2319,7 +2357,7 @@ export function Settings() {
                 title={
                   <div className="flex items-center gap-2">
                     <Terminal className="h-4 w-4" />
-                    <span className="font-semibold">Initialize OpenSpec</span>
+                    <span className="font-semibold">{sdlg.initTitle}</span>
                   </div>
                 }
                 footer={
@@ -2329,7 +2367,7 @@ export function Settings() {
                       className="bg-muted hover:bg-muted/80 rounded-md px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50"
                       disabled={initStatus === 'running'}
                     >
-                      Close
+                      {sdlg.close}
                     </button>
                     {initStatus !== 'success' && (
                       <button
@@ -2343,7 +2381,7 @@ export function Settings() {
                         {initStatus === 'running' ? (
                           <Loader2 className="h-4 w-4 animate-spin" />
                         ) : (
-                          'Run init'
+                          sdlg.runInit
                         )}
                       </button>
                     )}
@@ -2363,9 +2401,7 @@ export function Settings() {
                   <div className="flex items-center gap-2">
                     <Download className="h-4 w-4" />
                     <span className="font-semibold">
-                      {cliSniffResult?.hasUpdate
-                        ? 'Update OpenSpec CLI'
-                        : 'Install OpenSpec CLI Globally'}
+                      {cliSniffResult?.hasUpdate ? sdlg.updateCli : sdlg.installCli}
                     </span>
                   </div>
                 }
@@ -2376,7 +2412,7 @@ export function Settings() {
                       className="bg-muted hover:bg-muted/80 rounded-md px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50"
                       disabled={installStatus === 'running'}
                     >
-                      Close
+                      {sdlg.close}
                     </button>
                     <button
                       onClick={() => {
@@ -2386,7 +2422,7 @@ export function Settings() {
                       className="bg-primary text-primary-foreground rounded-md px-4 py-2 disabled:cursor-not-allowed disabled:opacity-50"
                       disabled={installStatus !== 'success'}
                     >
-                      Re-detect CLI
+                      {sdlg.reDetectCli}
                     </button>
                   </div>
                 }
@@ -2398,20 +2434,19 @@ export function Settings() {
                     <div className="flex items-center gap-2 text-green-600">
                       <CheckCircle className="h-4 w-4" />
                       {cliSniffResult?.hasUpdate
-                        ? `OpenSpec CLI updated to v${cliSniffResult?.latestVersion ?? ''}`
-                        : 'OpenSpec CLI installed globally'}
+                        ? formatMessage(sdlg.cliUpdated, {
+                            version: cliSniffResult?.latestVersion ?? '',
+                          })
+                        : sdlg.cliInstalled}
                     </div>
-                    <p className="text-muted-foreground text-xs">
-                      You can now run the "openspec" command directly. Click "Re-detect CLI" to
-                      refresh status.
-                    </p>
+                    <p className="text-muted-foreground text-xs">{sdlg.cliInstallHint}</p>
                   </div>
                 )}
               </Dialog>
             </>
           )}
         </div>
-        <Toc items={SETTINGS_TOC_ITEMS} className="toc-page-sidebar" />
+        <Toc items={settingsTocItems} className="toc-page-sidebar" />
       </div>
     </div>
   )

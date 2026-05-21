@@ -1,3 +1,4 @@
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { ChevronDown, List } from 'lucide-react'
 import { useCallback, useMemo, useState, type ReactNode } from 'react'
 import { navigateHashAnchor } from './anchor-scroll'
@@ -73,6 +74,7 @@ interface TocProps {
  * 3. The ToC links will automatically highlight based on scroll position
  */
 export function Toc({ items, defaultCollapsed = true, className = '', headerAction }: TocProps) {
+  const messages = useUiMessages()
   const [collapsed, setCollapsed] = useState(defaultCollapsed)
   const tree = useMemo(() => buildTocTree(items), [items])
 
@@ -95,10 +97,10 @@ export function Toc({ items, defaultCollapsed = true, className = '', headerActi
           <button
             onClick={() => setCollapsed(!collapsed)}
             className="flex min-w-0 flex-1 items-center gap-2 text-left"
-            aria-label={collapsed ? 'Show table of contents' : 'Hide table of contents'}
+            aria-label={collapsed ? messages.layout.tocShow : messages.layout.tocHide}
           >
             <List className="h-4 w-4 shrink-0" />
-            <span className="min-w-0 truncate text-sm">Contents</span>
+            <span className="min-w-0 truncate text-sm">{messages.layout.tocContents}</span>
             <ChevronDown
               className={`h-4 w-4 shrink-0 transition-transform ${collapsed ? '' : 'rotate-180'}`}
             />
@@ -116,7 +118,7 @@ export function Toc({ items, defaultCollapsed = true, className = '', headerActi
       <nav className="toc-wide min-w-0 max-w-full flex-col overflow-hidden">
         <div className="text-muted-foreground flex min-w-0 items-center gap-2 px-3 py-2 text-xs font-medium uppercase tracking-wide">
           <List className="h-3.5 w-3.5 shrink-0" />
-          <span className="min-w-0 truncate">On this page</span>
+          <span className="min-w-0 truncate">{messages.layout.tocOnThisPage}</span>
           {headerAction ? <span className="ml-auto shrink-0">{headerAction}</span> : null}
         </div>
         <div className="toc-scroll toc-wide-scroll scrollbar-thin scrollbar-track-transparent min-h-0 flex-1 overflow-y-auto overscroll-contain p-2">

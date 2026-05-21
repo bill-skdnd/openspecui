@@ -1,3 +1,4 @@
+import type { NavLabelKey } from '@/lib/i18n/schema'
 import {
   Archive,
   FileCode2,
@@ -24,21 +25,21 @@ export type AppRoute =
 export interface NavItem {
   to: AppRoute
   icon: LucideIcon
-  label: string
+  labelKey: NavLabelKey
   /** Which area this tab defaults to */
   defaultArea: 'main' | 'bottom'
 }
 
 /** All navigation items — single source of truth */
 export const allNavItems: NavItem[] = [
-  { to: '/dashboard', icon: LayoutDashboard, label: 'Dashboard', defaultArea: 'main' },
-  { to: '/config', icon: SlidersHorizontal, label: 'Config', defaultArea: 'main' },
-  { to: '/git', icon: FileCode2, label: 'Git', defaultArea: 'bottom' },
-  { to: '/specs', icon: FileText, label: 'Specs', defaultArea: 'main' },
-  { to: '/changes', icon: GitBranch, label: 'Changes', defaultArea: 'main' },
-  { to: '/archive', icon: Archive, label: 'Archive', defaultArea: 'main' },
-  { to: '/settings', icon: Settings, label: 'Settings', defaultArea: 'main' },
-  { to: '/terminal', icon: Terminal, label: 'Terminal', defaultArea: 'bottom' },
+  { to: '/dashboard', icon: LayoutDashboard, labelKey: 'dashboard', defaultArea: 'main' },
+  { to: '/config', icon: SlidersHorizontal, labelKey: 'config', defaultArea: 'main' },
+  { to: '/git', icon: FileCode2, labelKey: 'git', defaultArea: 'bottom' },
+  { to: '/specs', icon: FileText, labelKey: 'specs', defaultArea: 'main' },
+  { to: '/changes', icon: GitBranch, labelKey: 'changes', defaultArea: 'main' },
+  { to: '/archive', icon: Archive, labelKey: 'archive', defaultArea: 'main' },
+  { to: '/settings', icon: Settings, labelKey: 'settings', defaultArea: 'main' },
+  { to: '/terminal', icon: Terminal, labelKey: 'terminal', defaultArea: 'bottom' },
 ]
 
 /** Main nav items (legacy compat) */

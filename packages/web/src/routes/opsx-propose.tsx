@@ -3,9 +3,10 @@ import { CodeEditor } from '@/components/code-editor'
 import { usePopAreaConfigContext, usePopAreaLifecycleContext } from '@/components/layout/pop-area'
 import { Select, type SelectOptionGroup } from '@/components/select'
 import { TerminalSpawnCommandDialog } from '@/components/terminal/terminal-spawn-command-dialog'
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { navController } from '@/lib/nav-controller'
 import {
-  OPSX_AGENT_INVOCATION_MODE_OPTIONS,
   buildOpsxProposeComposePrompt,
   buildOpsxSlashCommand,
   type OpsxAgentInvocationMode,
@@ -47,6 +48,7 @@ function parseCreateTarget(target: string | null | undefined): string | null {
 }
 
 export function OpsxProposeRoute() {
+  const messages = useUiMessages()
   const { setConfig } = usePopAreaConfigContext()
   const { requestClose } = usePopAreaLifecycleContext()
   const { sessions, activeSessionId } = useTerminalContext()
@@ -65,30 +67,38 @@ export function OpsxProposeRoute() {
 
   const defaultSpawnCommand = spawnCommands[0] ?? null
 
+  const invocationModeOptions = useMemo(
+    () => [
+      { value: 'compose' as const, label: messages.opsxInvocation.compose },
+      { value: 'command' as const, label: messages.opsxInvocation.command },
+    ],
+    [messages.opsxInvocation.command, messages.opsxInvocation.compose]
+  )
+
   const targetGroups = useMemo<SelectOptionGroup<TargetSelectValue>[]>(
     () => [
       {
-        label: 'Shell Instances',
+        label: messages.opsxPropose.shellInstances,
         options:
           liveSessions.length > 0
             ? liveSessions.map((session) => ({
                 value: `terminal:${session.id}` as ExistingTerminalTarget,
                 label: session.displayTitle,
               }))
-            : [{ value: '', label: 'No shell instances available', disabled: true }],
+            : [{ value: '', label: messages.opsxPropose.noShellInstances, disabled: true }],
       },
       {
-        label: 'Create Shell Instance',
+        label: messages.opsxPropose.createShellInstance,
         options:
           spawnCommands.length > 0
             ? spawnCommands.map((command) => ({
                 value: `create:${command.id}` as CreateTerminalTarget,
-                label: `Create ${command.label}`,
+                label: formatMessage(messages.opsxPropose.createShell, { label: command.label }),
               }))
-            : [{ value: '', label: 'No spawn commands configured', disabled: true }],
+            : [{ value: '', label: messages.opsxPropose.noSpawnCommands, disabled: true }],
       },
     ],
-    [liveSessions, spawnCommands]
+    [liveSessions, messages.opsxPropose, spawnCommands]
   )
   const selectedSpawnCommand = useMemo<TerminalSpawnCommand | null>(() => {
     if (!target) return defaultSpawnCommand
@@ -190,7 +200,7 @@ export function OpsxProposeRoute() {
 
   const handleSend = async () => {
     if (!target) {
-      setSendError('No live terminal session is available.')
+      setSendError(messages.opsxPropose.noTerminalAvailable)
       return
     }
     setSendError(null)
@@ -208,7 +218,7 @@ export function OpsxProposeRoute() {
       const preparedPayload = await preparePayload()
       const wrote = terminalController.writeToSession(sessionId, `${preparedPayload}\n`)
       if (!wrote) {
-        throw new Error('Terminal session is not ready. Wait a moment and retry.')
+        throw new Error(messages.opsxPropose.terminalNotReady)
       }
       requestClose()
     } catch (error) {
@@ -237,37 +247,35 @@ export function OpsxProposeRoute() {
       <div className="border-border flex items-center justify-between gap-2 border-b px-4 py-3">
         <div className="flex items-center gap-2">
           <Sparkles className="text-primary h-4 w-4" />
-          <h2 className="font-nav text-base tracking-[0.04em]">Quick Propose</h2>
+          <h2 className="font-nav text-base tracking-[0.04em]">{messages.opsxPropose.title}</h2>
         </div>
         <button
           type="button"
           onClick={() => navController.activatePop('/opsx-new')}
           className="border-border hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-xs"
-          title="Open advanced /opsx:new form"
+          title={messages.opsxPropose.advancedTitle}
         >
-          Advanced
+          {messages.opsxPropose.advanced}
           <ArrowRight className="h-3.5 w-3.5" />
         </button>
       </div>
 
       <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-4 p-4">
-        <p className="text-muted-foreground text-sm">
-          Enter your idea, then send it to the selected terminal.
-        </p>
+        <p className="text-muted-foreground text-sm">{messages.opsxPropose.description}</p>
         <ButtonGroup<OpsxAgentInvocationMode>
           value={mode}
           onChange={handleModeChange}
-          options={OPSX_AGENT_INVOCATION_MODE_OPTIONS}
+          options={invocationModeOptions}
         />
         <CodeEditor
           value={draft}
           onChange={setDraft}
           filename="opsx-propose.md"
-          placeholder="e.g. add workspace kanban support for active changes"
+          placeholder={messages.opsxPropose.placeholder}
           editorMinHeight="180px"
         />
         <div className="bg-muted/30 border-border rounded-md border px-3 py-2 text-xs">
-          <span className="text-muted-foreground mr-1">Invocation:</span>
+          <span className="text-muted-foreground mr-1">{messages.opsxPropose.invocation}</span>
           <code className="whitespace-pre-wrap break-words">{payload}</code>
         </div>
         {sendError && <div className="text-destructive text-xs">{sendError}</div>}
@@ -283,7 +291,7 @@ export function OpsxProposeRoute() {
             }`}
           >
             <Copy className="h-3.5 w-3.5" />
-            {copySuccess ? 'Copied' : 'Copy'}
+            {copySuccess ? messages.opsxPropose.copied : messages.opsxPropose.copy}
           </button>
           <button
             type="button"
@@ -293,17 +301,17 @@ export function OpsxProposeRoute() {
             }`}
           >
             <Save className="h-3.5 w-3.5" />
-            {saveSuccess ? 'Saved' : 'Save'}
+            {saveSuccess ? messages.opsxPropose.saved : messages.opsxPropose.save}
           </button>
         </div>
         <div className="flex min-w-0 flex-col gap-2 sm:flex-row sm:items-end">
           <label className="flex min-w-0 flex-1 flex-col gap-1 sm:w-56 sm:flex-none">
-            <span className="text-xs font-medium">Target</span>
+            <span className="text-xs font-medium">{messages.opsxPropose.target}</span>
             <Select
               value={target ?? ''}
               groups={targetGroups}
               onValueChange={(nextTarget) => setTarget(nextTarget || null)}
-              ariaLabel="Target"
+              ariaLabel={messages.opsxPropose.target}
               data-testid="opsx-propose-target-select"
               className="h-8 w-full py-1.5 text-xs"
             />
@@ -314,7 +322,7 @@ export function OpsxProposeRoute() {
               onClick={requestClose}
               className="border-border hover:bg-muted rounded-md border px-3 py-1.5 text-xs"
             >
-              Cancel
+              {messages.opsxPropose.cancel}
             </button>
             <button
               type="button"
@@ -323,7 +331,11 @@ export function OpsxProposeRoute() {
               className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Send className="h-3.5 w-3.5" />
-              {isSending ? 'Sending...' : parseCreateTarget(target ?? '') ? 'Create' : 'Send'}
+              {isSending
+                ? messages.opsxPropose.sending
+                : parseCreateTarget(target ?? '')
+                  ? messages.opsxPropose.create
+                  : messages.opsxPropose.send}
             </button>
           </div>
         </div>

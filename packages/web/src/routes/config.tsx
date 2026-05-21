@@ -20,6 +20,8 @@ import { useViewportConstrainedHeight } from '@/components/scroll-spy'
 import { Select, type SelectOption } from '@/components/select'
 import { Switch } from '@/components/switch'
 import { Tabs, type Tab } from '@/components/tabs'
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { navController } from '@/lib/nav-controller'
 import { isStaticMode } from '@/lib/static-mode'
 import { useTerminalContext } from '@/lib/terminal-context'
@@ -64,12 +66,6 @@ type ProfileEditMode = 'both' | 'delivery' | 'workflows'
 type DeliveryMode = 'both' | 'skills' | 'commands'
 type GlobalConfigTab = 'preview' | 'editor' | 'profile'
 
-const DELIVERY_MODE_OPTIONS: SelectOption<DeliveryMode>[] = [
-  { value: 'both', label: 'both' },
-  { value: 'skills', label: 'skills' },
-  { value: 'commands', label: 'commands' },
-]
-
 const DEFAULT_CONFIG_TEMPLATE = `schema: spec-driven\n\ncontext: |\n  \n\nrules:\n  proposal:\n    - \n`
 const CORE_WORKFLOWS = ['propose', 'explore', 'apply', 'archive'] as const
 const ALL_WORKFLOWS = [
@@ -85,20 +81,6 @@ const ALL_WORKFLOWS = [
   'verify',
   'onboard',
 ] as const
-const WORKFLOW_LABELS: Record<string, string> = {
-  propose: 'Propose change',
-  explore: 'Explore ideas',
-  new: 'New change',
-  continue: 'Continue change',
-  apply: 'Apply tasks',
-  ff: 'Fast-forward',
-  sync: 'Sync specs',
-  archive: 'Archive change',
-  'bulk-archive': 'Bulk archive',
-  verify: 'Verify change',
-  onboard: 'Onboard',
-}
-
 const PATH_KEYS = new Set(['generates', 'template', 'path', 'outputPath'])
 const TAG_KEYS = new Set(['requires', 'tags'])
 const KNOWN_ARTIFACT_KEYS = new Set([
@@ -213,6 +195,38 @@ function JsonStructuredValue({ value }: { value: unknown }) {
 }
 
 export function Config() {
+  const messages = useUiMessages()
+  const cp = messages.configPage
+
+  const globalConfigTabOptions = useMemo(
+    () =>
+      [
+        { value: 'preview' as const, label: cp.globalTabPreview },
+        { value: 'editor' as const, label: cp.globalTabEditor },
+        { value: 'profile' as const, label: cp.globalTabProfile },
+      ] satisfies { value: GlobalConfigTab; label: string }[],
+    [cp.globalTabEditor, cp.globalTabPreview, cp.globalTabProfile]
+  )
+
+  const deliveryModeOptions = useMemo(
+    () =>
+      [
+        { value: 'both' as const, label: cp.deliveryBoth },
+        { value: 'skills' as const, label: cp.deliverySkills },
+        { value: 'commands' as const, label: cp.deliveryCommands },
+      ] satisfies SelectOption<DeliveryMode>[],
+    [cp.deliveryBoth, cp.deliveryCommands, cp.deliverySkills]
+  )
+
+  const profileEditModeOptions = useMemo(
+    () => [
+      { value: 'both' as const, label: cp.applyModeBoth },
+      { value: 'delivery' as const, label: cp.applyModeDelivery },
+      { value: 'workflows' as const, label: cp.applyModeWorkflows },
+    ],
+    [cp.applyModeBoth, cp.applyModeDelivery, cp.applyModeWorkflows]
+  )
+
   const isStatic = isStaticMode()
   const { viewportHeight: schemaViewportHeight, setViewportNode: setSchemaViewportNode } =
     useTabPanelViewportHeight()
@@ -343,6 +357,15 @@ export function Config() {
   const schemaCanEdit =
     !isStatic && schemaResolution?.source !== undefined && schemaResolution.source !== 'package'
   const canManageEntries = schemaCanEdit && !isStatic
+
+  const schemaModeOptions = useMemo(
+    () => [
+      { value: 'read' as const, label: cp.schemaRead },
+      { value: 'preview' as const, label: cp.schemaPreview },
+      { value: 'edit' as const, label: cp.schemaEdit, disabled: !schemaCanEdit },
+    ],
+    [cp.schemaEdit, cp.schemaPreview, cp.schemaRead, schemaCanEdit]
+  )
 
   useEffect(() => {
     if (!schemas || schemas.length === 0) return
@@ -1028,7 +1051,7 @@ export function Config() {
       return
     }
     if (!isRecordObject(parsed)) {
-      setGlobalConfigError('Global config must be a JSON object.')
+      setGlobalConfigError(cp.globalConfigMustBeObject)
       return
     }
     setGlobalConfigError(null)
@@ -1180,11 +1203,7 @@ export function Config() {
           <ButtonGroup<SchemaMode>
             value={schemaMode}
             onChange={handleSchemaModeChange}
-            options={[
-              { value: 'read', label: 'Read' },
-              { value: 'preview', label: 'Preview' },
-              { value: 'edit', label: 'Edit', disabled: !schemaCanEdit },
-            ]}
+            options={schemaModeOptions}
           />
           <div className="flex items-center gap-2">
             <button
@@ -1672,7 +1691,7 @@ export function Config() {
 
   const schemaTabs: Tab[] = (schemas ?? []).map((schema) => ({
     id: `schema:${schema.name}`,
-    label: `Schema(${schema.name})`,
+    label: formatMessage(cp.schemaTab, { name: schema.name }),
     icon: <Layers className="h-4 w-4" />,
     content: schemaTabContent,
   }))
@@ -1694,7 +1713,7 @@ export function Config() {
         >
           <section className="border-border bg-card flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-lg border p-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 className="text-sm font-semibold">OpenSpec Project Config</h2>
+              <h2 className="text-sm font-semibold">{cp.projectConfigHeading}</h2>
               {!isStatic && configYaml && !isConfigEditing && (
                 <button
                   type="button"
@@ -1702,7 +1721,7 @@ export function Config() {
                   className="border-border hover:bg-muted inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium"
                 >
                   <Edit2 className="h-3.5 w-3.5" />
-                  Edit
+                  {cp.edit}
                 </button>
               )}
               {isConfigEditing && (
@@ -1713,7 +1732,7 @@ export function Config() {
                     className="border-border hover:bg-muted inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs font-medium"
                   >
                     <X className="h-3.5 w-3.5" />
-                    Cancel
+                    {cp.cancel}
                   </button>
                   <Button
                     size="sm"
@@ -1722,7 +1741,7 @@ export function Config() {
                     activity={!configDirty}
                   >
                     <Save className="h-3.5 w-3.5" />
-                    {saveConfigMutation.isPending ? 'Saving...' : configDirty ? 'Save' : 'Saved'}
+                    {saveConfigMutation.isPending ? cp.saving : configDirty ? cp.save : cp.saved}
                   </Button>
                 </div>
               )}
@@ -1741,17 +1760,17 @@ export function Config() {
                 editorMinHeight="0px"
               />
             ) : configLoading ? (
-              <div className="route-loading animate-pulse">Loading config…</div>
+              <div className="route-loading animate-pulse">{cp.loadingConfig}</div>
             ) : (
               <div className="text-muted-foreground rounded-md border border-dashed p-4 text-sm">
-                <p className="mb-3">openspec/config.yaml not found.</p>
+                <p className="mb-3">{cp.configNotFound}</p>
                 {!isStatic && (
                   <button
                     type="button"
                     onClick={handleConfigEdit}
                     className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium"
                   >
-                    Create config.yaml
+                    {cp.createConfigYaml}
                   </button>
                 )}
               </div>
@@ -1769,12 +1788,10 @@ export function Config() {
     >
       <section className="border-border bg-card flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-lg border p-4">
         <div className="flex flex-none items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold">OpenSpec Global Config</h2>
+          <h2 className="text-sm font-semibold">{cp.globalConfigHeading}</h2>
         </div>
         <div className="text-muted-foreground min-h-0 flex-1 overflow-auto pr-1">
-          <div className="rounded-md border border-dashed p-4 text-sm">
-            Global config commands are unavailable in static export mode.
-          </div>
+          <div className="rounded-md border border-dashed p-4 text-sm">{cp.staticUnavailable}</div>
         </div>
       </section>
     </section>
@@ -1786,11 +1803,11 @@ export function Config() {
       <section className="border-border bg-card flex min-h-0 flex-1 flex-col gap-4 overflow-hidden rounded-lg border p-4">
         <div className="flex flex-none flex-wrap items-center justify-between gap-2">
           <div>
-            <h2 className="text-sm font-semibold">OpenSpec Global Config</h2>
+            <h2 className="text-sm font-semibold">{cp.globalConfigHeading}</h2>
             <div className="text-muted-foreground mt-1 text-xs">
-              <span className="mr-1">Path:</span>
+              <span className="mr-1">{cp.path}</span>
               <code className="bg-muted rounded px-1">
-                {globalConfigPathData?.path ?? 'Unavailable'}
+                {globalConfigPathData?.path ?? cp.unavailable}
               </code>
             </div>
           </div>
@@ -1801,7 +1818,7 @@ export function Config() {
               className="border-border hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-2 py-1 text-xs"
             >
               <TerminalSquare className="h-3.5 w-3.5" />
-              Interactive
+              {cp.interactive}
             </button>
             <button
               type="button"
@@ -1814,23 +1831,17 @@ export function Config() {
               ) : (
                 <RefreshCw className="h-3.5 w-3.5" />
               )}
-              Refresh
+              {cp.refresh}
             </button>
           </div>
         </div>
 
-        <div className="text-muted-foreground flex-none text-xs">
-          Reads from <code>openspec config list --json</code> and writes to the global config file.
-        </div>
+        <div className="text-muted-foreground flex-none text-xs">{cp.readsFrom}</div>
 
         <ButtonGroup<GlobalConfigTab>
           value={globalConfigTab}
           onChange={setGlobalConfigTab}
-          options={[
-            { value: 'preview', label: 'Preview' },
-            { value: 'editor', label: 'Editor' },
-            { value: 'profile', label: 'Profile' },
-          ]}
+          options={globalConfigTabOptions}
         />
 
         {(globalConfigQueryError || globalConfigError) && (
@@ -1841,30 +1852,30 @@ export function Config() {
 
         {globalConfigTab === 'preview' ? (
           isLoadingGlobalConfig ? (
-            <div className="text-muted-foreground text-sm">Loading global config…</div>
+            <div className="text-muted-foreground text-sm">{cp.loadingGlobal}</div>
           ) : isRecordObject(globalConfigData) ? (
             <div className="min-h-0 flex-1 space-y-3 overflow-auto pr-1">
               <div className="grid gap-2 sm:grid-cols-2">
                 <div className="border-border rounded-md border px-3 py-2 text-xs">
-                  <div className="text-muted-foreground">profile</div>
+                  <div className="text-muted-foreground">{cp.fieldProfile}</div>
                   <div className="mt-1 font-medium">
                     {typeof globalConfigData.profile === 'string'
                       ? globalConfigData.profile
-                      : 'N/A'}
+                      : cp.notAvailable}
                   </div>
                 </div>
                 <div className="border-border rounded-md border px-3 py-2 text-xs">
-                  <div className="text-muted-foreground">delivery</div>
+                  <div className="text-muted-foreground">{cp.fieldDelivery}</div>
                   <div className="mt-1 font-medium">
                     {typeof globalConfigData.delivery === 'string'
                       ? globalConfigData.delivery
-                      : 'N/A'}
+                      : cp.notAvailable}
                   </div>
                 </div>
               </div>
 
               <div className="space-y-1">
-                <div className="text-muted-foreground text-xs">workflows</div>
+                <div className="text-muted-foreground text-xs">{cp.fieldWorkflows}</div>
                 {normalizeWorkflowList(globalConfigData.workflows).length > 0 ? (
                   <div className="flex flex-wrap gap-1.5">
                     {normalizeWorkflowList(globalConfigData.workflows).map((workflow) => (
@@ -1879,24 +1890,24 @@ export function Config() {
               </div>
 
               <div className="space-y-1">
-                <div className="text-muted-foreground text-xs">featureFlags</div>
+                <div className="text-muted-foreground text-xs">{cp.fieldFeatureFlags}</div>
                 <JsonStructuredValue value={globalConfigData.featureFlags ?? {}} />
               </div>
 
               <div className="space-y-1">
-                <div className="text-muted-foreground text-xs">telemetry</div>
+                <div className="text-muted-foreground text-xs">{cp.fieldTelemetry}</div>
                 <JsonStructuredValue value={globalConfigData.telemetry ?? {}} />
               </div>
 
               {Object.keys(globalConfigOtherFields).length > 0 && (
                 <div className="space-y-1">
-                  <div className="text-muted-foreground text-xs">other fields</div>
+                  <div className="text-muted-foreground text-xs">{cp.fieldOtherFields}</div>
                   <JsonStructuredValue value={globalConfigOtherFields} />
                 </div>
               )}
             </div>
           ) : (
-            <div className="text-muted-foreground text-sm">Global config unavailable.</div>
+            <div className="text-muted-foreground text-sm">{cp.unavailable}</div>
           )
         ) : globalConfigTab === 'editor' ? (
           <div className="flex min-h-0 flex-1 flex-col gap-2 overflow-hidden">
@@ -1924,7 +1935,7 @@ export function Config() {
                 }}
                 className="border-border hover:bg-muted rounded-md border px-3 py-1.5 text-xs"
               >
-                Revert
+                {cp.revert}
               </button>
               <Button
                 size="sm"
@@ -1933,7 +1944,7 @@ export function Config() {
                 activity={!globalConfigDraftDirty && isRecordObject(globalConfigData)}
               >
                 <Save className="h-3.5 w-3.5" />
-                {globalConfigDraftDirty ? 'Save' : 'Saved'}
+                {globalConfigDraftDirty ? cp.save : cp.saved}
               </Button>
             </div>
           </div>
@@ -1942,22 +1953,26 @@ export function Config() {
             <section className="min-h-0 space-y-4 overflow-auto pr-1">
               <div className="grid gap-2 sm:grid-cols-3 xl:grid-cols-1">
                 <div className="border-border rounded-md border px-3 py-2 text-xs">
-                  <div className="text-muted-foreground">Profile</div>
-                  <div className="mt-1 font-medium">
-                    {isLoadingOpsxProfileState ? 'Loading…' : (opsxProfileState?.profile ?? 'N/A')}
-                  </div>
-                </div>
-                <div className="border-border rounded-md border px-3 py-2 text-xs">
-                  <div className="text-muted-foreground">Delivery</div>
-                  <div className="mt-1 font-medium">
-                    {isLoadingOpsxProfileState ? 'Loading…' : (opsxProfileState?.delivery ?? 'N/A')}
-                  </div>
-                </div>
-                <div className="border-border rounded-md border px-3 py-2 text-xs">
-                  <div className="text-muted-foreground">Drift</div>
+                  <div className="text-muted-foreground">{cp.profileCardProfile}</div>
                   <div className="mt-1 font-medium">
                     {isLoadingOpsxProfileState
-                      ? 'Loading…'
+                      ? cp.loading
+                      : (opsxProfileState?.profile ?? cp.notAvailable)}
+                  </div>
+                </div>
+                <div className="border-border rounded-md border px-3 py-2 text-xs">
+                  <div className="text-muted-foreground">{cp.profileCardDelivery}</div>
+                  <div className="mt-1 font-medium">
+                    {isLoadingOpsxProfileState
+                      ? cp.loading
+                      : (opsxProfileState?.delivery ?? cp.notAvailable)}
+                  </div>
+                </div>
+                <div className="border-border rounded-md border px-3 py-2 text-xs">
+                  <div className="text-muted-foreground">{cp.profileCardDrift}</div>
+                  <div className="mt-1 font-medium">
+                    {isLoadingOpsxProfileState
+                      ? cp.loading
                       : (opsxProfileState?.driftStatus ?? 'unknown')}
                   </div>
                 </div>
@@ -1971,24 +1986,20 @@ export function Config() {
 
               <div className="space-y-3">
                 <div className="space-y-1">
-                  <div className="text-muted-foreground text-xs">Apply mode</div>
+                  <div className="text-muted-foreground text-xs">{cp.applyMode}</div>
                   <ButtonGroup<ProfileEditMode>
                     value={profileEditMode}
                     onChange={setProfileEditMode}
-                    options={[
-                      { value: 'both', label: 'Delivery + Workflows' },
-                      { value: 'delivery', label: 'Delivery only' },
-                      { value: 'workflows', label: 'Workflows only' },
-                    ]}
+                    options={profileEditModeOptions}
                   />
                 </div>
 
                 {(profileEditMode === 'both' || profileEditMode === 'delivery') && (
                   <label className="space-y-1">
-                    <div className="text-muted-foreground text-xs">Delivery</div>
+                    <div className="text-muted-foreground text-xs">{cp.delivery}</div>
                     <Select
                       value={profileDelivery}
-                      options={DELIVERY_MODE_OPTIONS}
+                      options={deliveryModeOptions}
                       onValueChange={setProfileDelivery}
                       ariaLabel="Delivery"
                       className="w-full"
@@ -1997,9 +2008,7 @@ export function Config() {
                 )}
 
                 <label className="border-border flex items-center justify-between gap-3 rounded-md border px-3 py-2 text-xs">
-                  <span>
-                    Run <code>openspec update</code> automatically after apply
-                  </span>
+                  <span>{cp.autoUpdateAfterApply}</span>
                   <Switch
                     checked={autoUpdateAfterProfileChange}
                     onCheckedChange={setAutoUpdateAfterProfileChange}
@@ -2012,14 +2021,18 @@ export function Config() {
             <section className="space-y-3 overflow-auto pr-1">
               {profileEditMode === 'both' || profileEditMode === 'workflows' ? (
                 <>
-                  <div className="text-muted-foreground text-xs">Workflows</div>
+                  <div className="text-muted-foreground text-xs">{cp.workflows}</div>
                   <div className="border-border/70 bg-muted/20 rounded-md border border-dashed px-3 py-2">
                     <div className="text-muted-foreground mb-1 text-[10px] font-medium uppercase tracking-wide">
-                      Reference
+                      {cp.reference}
                     </div>
                     <div className="text-muted-foreground space-y-0.5 font-mono text-[11px] leading-relaxed">
-                      <div>selected: [{selectedWorkflowList.join(', ')}]</div>
-                      <div>unselected: [{unselectedWorkflowList.join(', ')}]</div>
+                      <div>
+                        {cp.selected}: [{selectedWorkflowList.join(', ')}]
+                      </div>
+                      <div>
+                        {cp.unselected}: [{unselectedWorkflowList.join(', ')}]
+                      </div>
                     </div>
                   </div>
                   <div className="grid grid-cols-[repeat(auto-fit,minmax(11rem,1fr))] gap-2">
@@ -2050,7 +2063,7 @@ export function Config() {
                         >
                           <span className="flex items-center gap-1.5">
                             {isSelected && <Check className="h-3 w-3 shrink-0" />}
-                            <span>{WORKFLOW_LABELS[workflow] ?? workflow}</span>
+                            <span>{cp.workflowLabels[workflow] ?? workflow}</span>
                           </span>
                         </button>
                       )
@@ -2059,7 +2072,7 @@ export function Config() {
                 </>
               ) : (
                 <div className="text-muted-foreground rounded-md border border-dashed px-3 py-4 text-xs">
-                  Switch apply mode to include workflows to edit the workflow set.
+                  {cp.includeWorkflowsHint}
                 </div>
               )}
 
@@ -2071,7 +2084,7 @@ export function Config() {
                   activity={canApplyProfile && profileApplySaved}
                 >
                   <Check className="h-3.5 w-3.5" />
-                  {profileApplySaved ? 'Applied' : 'Apply'}
+                  {profileApplySaved ? cp.applied : cp.apply}
                 </Button>
                 <button
                   type="button"
@@ -2079,10 +2092,10 @@ export function Config() {
                   className="border-border hover:bg-muted inline-flex items-center gap-2 rounded-md border px-3 py-1.5 text-xs"
                 >
                   <RefreshCw className="h-3.5 w-3.5" />
-                  Run update
+                  {cp.runUpdate}
                 </button>
                 {saveGlobalConfigMutation.isPending && (
-                  <span className="text-muted-foreground text-xs">Saving…</span>
+                  <span className="text-muted-foreground text-xs">{cp.saving}</span>
                 )}
               </div>
             </section>
@@ -2095,13 +2108,13 @@ export function Config() {
   const tabs: Tab[] = [
     {
       id: 'project-config',
-      label: 'Project Config',
+      label: messages.configPage.projectConfig,
       icon: <FileText className="h-4 w-4" />,
       content: projectConfigTabContent,
     },
     {
       id: 'global-config',
-      label: 'Global Config',
+      label: messages.configPage.globalConfig,
       icon: <SlidersHorizontal className="h-4 w-4" />,
       content: globalConfigTabContent,
     },
@@ -2452,7 +2465,7 @@ export function Config() {
 
       <h1 className="font-nav flex items-center gap-2 text-2xl font-bold">
         <SlidersHorizontal className="h-6 w-6 shrink-0" />
-        Config
+        {cp.title}
       </h1>
 
       <Tabs

@@ -2,6 +2,7 @@ import { join, matchesGlob, relative, resolve, sep } from 'node:path'
 import { z } from 'zod'
 import type { CliExecutor } from './cli-executor.js'
 import { toOpsxDisplayPath } from './opsx-display-path.js'
+import { parseOpsxSchemaDetail } from './opsx-schema-detail.js'
 import {
   ApplyInstructionsSchema,
   ArtifactInstructionsSchema,
@@ -18,7 +19,6 @@ import {
   type SchemaResolution,
   type TemplatesMap,
 } from './opsx-types.js'
-import { parseOpsxSchemaDetail } from './opsx-schema-detail.js'
 import { ReactiveContext } from './reactive-fs/reactive-context.js'
 import {
   reactiveExists,

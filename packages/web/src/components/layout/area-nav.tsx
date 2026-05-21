@@ -1,3 +1,4 @@
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { navController, type TabId } from '@/lib/nav-controller'
 import { useNavLayout } from '@/lib/use-nav-controller'
 import { VTLink, vtNavController } from '@/lib/view-transitions/navigation'
@@ -27,6 +28,7 @@ let _draggedTabId: TabId | null = null
  * Uses HTML5 Drag and Drop to move tabs between areas and reorder within an area.
  */
 export function AreaNav({ area, tabs, className, useLinks, onNavigate, collapsed }: AreaNavProps) {
+  const messages = useUiMessages()
   const [dragOverArea, setDragOverArea] = useState(false)
   const [dropIndicator, setDropIndicator] = useState<{
     index: number
@@ -149,6 +151,7 @@ export function AreaNav({ area, tabs, className, useLinks, onNavigate, collapsed
       onDrop={iconOnly ? undefined : handleDrop}
     >
       {items.map((item, index) => {
+        const label = messages.nav[item.labelKey]
         const isActiveBottom = area === 'bottom' && item.to === activeBottomTabId
         const showLineBefore = dropIndicator?.index === index && dropIndicator.position === 'before'
         const showLineAfter = dropIndicator?.index === index && dropIndicator.position === 'after'
@@ -166,14 +169,14 @@ export function AreaNav({ area, tabs, className, useLinks, onNavigate, collapsed
               <div className="bg-border -top-0.25 pointer-events-none absolute left-4 right-4 h-0.5 -translate-y-0.5 rounded" />
             )}
             {shouldUseLink ? (
-              <Tooltip content={iconOnly ? item.label : undefined} sideOffset={12}>
+              <Tooltip content={iconOnly ? label : undefined} sideOffset={12}>
                 <VTLink
                   to={item.to}
                   draggable={false}
                   onDragStart={(e) => e.preventDefault()}
                   onClick={onNavigate}
-                  aria-label={iconOnly ? item.label : undefined}
-                  title={iconOnly ? item.label : undefined}
+                  aria-label={iconOnly ? label : undefined}
+                  title={iconOnly ? label : undefined}
                   className={`hover:bg-muted [&.active]:bg-primary [&.active]:text-primary-foreground flex items-center gap-2 rounded-md py-2 ${
                     iconOnly ? 'justify-center px-2' : 'px-3'
                   }`}
@@ -183,12 +186,12 @@ export function AreaNav({ area, tabs, className, useLinks, onNavigate, collapsed
                   ) : null}
                   <item.icon className="h-4 w-4 shrink-0" />
                   {!iconOnly ? (
-                    <span className="font-nav text-base tracking-[0.04em]">{item.label}</span>
+                    <span className="font-nav text-base tracking-[0.04em]">{label}</span>
                   ) : null}
                 </VTLink>
               </Tooltip>
             ) : (
-              <Tooltip content={iconOnly ? item.label : undefined} sideOffset={12}>
+              <Tooltip content={iconOnly ? label : undefined} sideOffset={12}>
                 <button
                   type="button"
                   onClick={() => {
@@ -199,8 +202,8 @@ export function AreaNav({ area, tabs, className, useLinks, onNavigate, collapsed
                     }
                     onNavigate?.()
                   }}
-                  aria-label={iconOnly ? item.label : undefined}
-                  title={iconOnly ? item.label : undefined}
+                  aria-label={iconOnly ? label : undefined}
+                  title={iconOnly ? label : undefined}
                   className={`flex w-full items-center gap-2 rounded-md py-2 ${
                     iconOnly ? 'justify-center px-2' : 'px-3 text-left'
                   } ${isActiveBottom ? 'bg-primary text-primary-foreground' : 'hover:bg-muted'}`}
@@ -210,7 +213,7 @@ export function AreaNav({ area, tabs, className, useLinks, onNavigate, collapsed
                   ) : null}
                   <item.icon className="h-4 w-4 shrink-0" />
                   {!iconOnly ? (
-                    <span className="font-nav text-base tracking-[0.04em]">{item.label}</span>
+                    <span className="font-nav text-base tracking-[0.04em]">{label}</span>
                   ) : null}
                 </button>
               </Tooltip>

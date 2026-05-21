@@ -1,4 +1,5 @@
-import { formatRelativeTime } from '@/lib/format-time'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
+import { useFormatRelativeTime } from '@/lib/i18n/use-format-time'
 import { useArchivesSubscription } from '@/lib/use-subscription'
 import { VTLink } from '@/lib/view-transitions/navigation'
 import { getSharedElementBinding } from '@/lib/view-transitions/shared-elements'
@@ -6,6 +7,8 @@ import { Archive, ChevronRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
 
 export function ArchiveList() {
+  const messages = useUiMessages()
+  const formatRelativeTime = useFormatRelativeTime()
   const { data: archived, isLoading } = useArchivesSubscription()
 
   const [firstFrameLoading, setFirstFrameLoading] = useState(true)
@@ -15,19 +18,17 @@ export function ArchiveList() {
   }, [])
 
   if (firstFrameLoading || (isLoading && !archived)) {
-    return <div className="route-loading animate-pulse">Loading archived changes...</div>
+    return <div className="route-loading animate-pulse">{messages.archive.loading}</div>
   }
 
   return (
     <div className="space-y-6 p-4">
       <h1 className="font-nav flex items-center gap-2 text-2xl font-bold">
         <Archive className="h-6 w-6 shrink-0" />
-        Archive
+        {messages.archive.title}
       </h1>
 
-      <p className="text-muted-foreground">
-        Completed changes that have been archived after implementation.
-      </p>
+      <p className="text-muted-foreground">{messages.archive.description}</p>
 
       <div className="border-border divide-border divide-y rounded-lg border">
         {archived?.map((change) => {
@@ -76,9 +77,9 @@ export function ArchiveList() {
         {archived?.length === 0 && (
           <div className="text-muted-foreground p-8 text-center">
             <Archive className="mx-auto mb-4 h-12 w-12 opacity-50" />
-            <p>No archived changes yet.</p>
+            <p>{messages.archive.emptyTitle}</p>
             <p className="mt-2 text-sm">
-              Changes are archived after implementation using{' '}
+              {messages.archive.emptyHint}{' '}
               <code className="bg-muted rounded px-1">openspec archive</code>
             </p>
           </div>

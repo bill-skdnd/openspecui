@@ -2,6 +2,8 @@ import { FolderEditorViewer } from '@/components/folder-editor-viewer'
 import { ArtifactOutputViewer } from '@/components/opsx/artifact-output-viewer'
 import { ChangeCommandBar } from '@/components/opsx/change-command-bar'
 import { Tabs, type Tab } from '@/components/tabs'
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { buildOpsxComposeHref, type OpsxComposeActionId } from '@/lib/opsx-compose'
 import { useOpsxStatusSubscription } from '@/lib/use-opsx'
 import { VTLink, vtNavController } from '@/lib/view-transitions/navigation'
@@ -29,6 +31,7 @@ function StatusBadge({ status }: { status: 'done' | 'ready' | 'blocked' }) {
 }
 
 export function ChangeView() {
+  const cv = useUiMessages().changeView
   const { changeId } = useParams({ from: '/changes/$changeId' })
   const location = useLocation()
   const [refreshKey, setRefreshKey] = useState(0)
@@ -76,12 +79,12 @@ export function ChangeView() {
       })),
       {
         id: 'folder',
-        label: 'Folder',
+        label: cv.folderTab,
         icon: <FolderTree className="h-4 w-4" />,
         content: <FolderEditorViewer changeId={changeId} />,
       },
     ]
-  }, [status, changeId])
+  }, [status, changeId, cv.folderTab])
 
   const selectedArtifactId = useMemo(() => {
     if (!status) return undefined
@@ -127,18 +130,18 @@ export function ChangeView() {
                 </span>
               </h1>
               <p className="text-muted-foreground text-sm">
-                {handoff.subtitle ?? changeId} · Loading change status…
+                {handoff.subtitle ?? changeId} · {cv.loadingHandoffSubtitle}
               </p>
             </div>
           </div>
           <div className="vt-detail-content route-loading animate-pulse rounded-lg border p-4">
-            Loading change status...
+            {cv.loading}
           </div>
         </div>
       )
     }
 
-    return <div className="route-loading animate-pulse">Loading change status...</div>
+    return <div className="route-loading animate-pulse">{cv.loading}</div>
   }
 
   if (isMissingChangeError && !status) {
@@ -146,11 +149,11 @@ export function ChangeView() {
       <div className="flex flex-col gap-3 p-4">
         <div className="text-muted-foreground flex items-center gap-2 text-sm">
           <AlertCircle className="h-4 w-4" />
-          Change not found in the current project.
+          {cv.notFoundInProject}
         </div>
         <div>
           <VTLink to="/changes" className="text-primary hover:underline">
-            Back to Changes
+            {cv.backToChanges}
           </VTLink>
         </div>
       </div>
@@ -161,7 +164,7 @@ export function ChangeView() {
     return (
       <div className="text-destructive flex items-center gap-2">
         <AlertCircle className="h-5 w-5" />
-        Error loading change: {error.message}
+        {formatMessage(cv.errorLoading, { message: error.message })}
       </div>
     )
   }
@@ -170,7 +173,7 @@ export function ChangeView() {
     return (
       <div className="text-muted-foreground flex items-center gap-2 text-sm">
         <AlertCircle className="h-4 w-4" />
-        Change not found.
+        {cv.notFound}
       </div>
     )
   }
@@ -202,7 +205,11 @@ export function ChangeView() {
               </span>
             </h1>
             <p className="text-muted-foreground text-sm">
-              Schema: {status.schemaName} · {doneCount}/{totalCount} artifacts
+              {formatMessage(cv.schemaSummary, {
+                schema: status.schemaName,
+                done: String(doneCount),
+                total: String(totalCount),
+              })}
             </p>
           </div>
         </div>

@@ -1,5 +1,5 @@
-import { fileURLToPath } from 'node:url'
 import { dirname, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
 
 import { describe, expect, it } from 'vitest'
 
@@ -22,19 +22,36 @@ describe('computeCiScope', () => {
   })
 
   it('fans web changes out to cli, app, and website', () => {
-    const scope = computeCiScope({ changedFiles: ['packages/web/src/routes/dashboard.tsx'], rootDir })
+    const scope = computeCiScope({
+      changedFiles: ['packages/web/src/routes/dashboard.tsx'],
+      rootDir,
+    })
     expect(scope.fast.mode).toBe('scoped')
     expect(scope.affectedPackages).toEqual(
-      expect.arrayContaining(['@openspecui/web', 'openspecui', '@openspecui/app', '@openspecui/website'])
+      expect.arrayContaining([
+        '@openspecui/web',
+        'openspecui',
+        '@openspecui/app',
+        '@openspecui/website',
+      ])
     )
     expect(scope.browser.runWeb).toBe(true)
     expect(scope.browser.runXterm).toBe(false)
   })
 
   it('fans xterm changes out to web dependents and both browser shards', () => {
-    const scope = computeCiScope({ changedFiles: ['packages/xterm-input-panel/src/index.ts'], rootDir })
+    const scope = computeCiScope({
+      changedFiles: ['packages/xterm-input-panel/src/index.ts'],
+      rootDir,
+    })
     expect(scope.affectedPackages).toEqual(
-      expect.arrayContaining(['xterm-input-panel', '@openspecui/web', 'openspecui', '@openspecui/app', '@openspecui/website'])
+      expect.arrayContaining([
+        'xterm-input-panel',
+        '@openspecui/web',
+        'openspecui',
+        '@openspecui/app',
+        '@openspecui/website',
+      ])
     )
     expect(scope.browser.runWeb).toBe(true)
     expect(scope.browser.runXterm).toBe(true)

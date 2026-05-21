@@ -7,21 +7,29 @@ import {
   type TranslationCacheSettings,
 } from './document-translation.js'
 import { reactiveReadFile, updateReactiveFileCache } from './reactive-fs/index.js'
+import {
+  DEFAULT_UI_DISPLAY_LOCALE,
+  UiDisplayLocaleSchema,
+  type UiDisplayLocale,
+} from './ui-localization.js'
 
 export const OpenSpecUIGlobalSettingsSchema = z.object({
   translationCache: TranslationCacheSettingsSchema.default(
     TranslationCacheSettingsSchema.parse({})
   ),
+  uiLocale: UiDisplayLocaleSchema.default(DEFAULT_UI_DISPLAY_LOCALE),
 })
 
 export type OpenSpecUIGlobalSettings = z.infer<typeof OpenSpecUIGlobalSettingsSchema>
 
 export type OpenSpecUIGlobalSettingsUpdate = {
   translationCache?: Partial<TranslationCacheSettings>
+  uiLocale?: UiDisplayLocale
 }
 
 export type PersistedOpenSpecUIGlobalSettings = {
   translationCache?: Partial<TranslationCacheSettings>
+  uiLocale?: UiDisplayLocale
 }
 
 export const DEFAULT_GLOBAL_SETTINGS: OpenSpecUIGlobalSettings =
@@ -65,6 +73,10 @@ export function toPersistedGlobalSettings(
 
   if (hasOwnEntries(translationCache)) {
     persisted.translationCache = translationCache
+  }
+
+  if (settings.uiLocale !== DEFAULT_UI_DISPLAY_LOCALE) {
+    persisted.uiLocale = settings.uiLocale
   }
 
   return persisted
@@ -119,6 +131,7 @@ export class GlobalSettingsManager {
     const current = this.parseSettingsContent(currentContent)
     const merged = OpenSpecUIGlobalSettingsSchema.parse({
       ...current,
+      ...(update.uiLocale !== undefined ? { uiLocale: update.uiLocale } : {}),
       translationCache: {
         ...current.translationCache,
         ...update.translationCache,

@@ -1,3 +1,5 @@
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import type { OpsxComposeActionId } from '@/lib/opsx-compose'
 import type { ChangeStatus } from '@openspecui/core'
 import { Archive, CheckCircle, Play, RefreshCw, Rocket, ShieldCheck } from 'lucide-react'
@@ -19,6 +21,7 @@ export function ChangeCommandBar({
   onVerify,
   onRefresh,
 }: ChangeCommandBarProps) {
+  const cv = useUiMessages().changeView
   const readyArtifact = status.artifacts.find((a) => a.status === 'ready')
   const doneSet = new Set(status.artifacts.filter((a) => a.status === 'done').map((a) => a.id))
   const missingApply = status.applyRequires.filter((id) => !doneSet.has(id))
@@ -33,35 +36,38 @@ export function ChangeCommandBar({
   }> = [
     {
       id: 'continue',
-      label: 'Continue',
+      label: cv.continue,
       icon: Play,
       artifactId: selectedArtifactId,
       disabled:
         !selectedArtifactId ||
         status.artifacts.find((a) => a.id === selectedArtifactId)?.status === 'blocked',
-      hint: !selectedArtifactId ? 'select an artifact' : undefined,
+      hint: !selectedArtifactId ? cv.hintSelectArtifact : undefined,
     },
     {
       id: 'ff',
-      label: 'Fast-forward',
+      label: cv.fastForward,
       icon: Rocket,
       artifactId: readyArtifact?.id,
       disabled: !readyArtifact,
-      hint: !readyArtifact ? 'no ready artifacts' : undefined,
+      hint: !readyArtifact ? cv.hintNoReadyArtifacts : undefined,
     },
     {
       id: 'apply',
-      label: 'Apply',
+      label: cv.apply,
       icon: CheckCircle,
       disabled: missingApply.length > 0,
-      hint: missingApply.length > 0 ? `missing: ${missingApply.join(', ')}` : undefined,
+      hint:
+        missingApply.length > 0
+          ? formatMessage(cv.hintMissing, { deps: missingApply.join(', ') })
+          : undefined,
     },
     {
       id: 'archive',
-      label: 'Archive',
+      label: cv.archive,
       icon: Archive,
       disabled: !status.isComplete,
-      hint: !status.isComplete ? 'complete artifacts first' : undefined,
+      hint: !status.isComplete ? cv.hintCompleteFirst : undefined,
     },
   ]
 
@@ -89,7 +95,7 @@ export function ChangeCommandBar({
         className="border-border hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition"
       >
         <ShieldCheck className="h-3.5 w-3.5" />
-        Verify
+        {cv.verify}
       </button>
       <button
         type="button"
@@ -97,7 +103,7 @@ export function ChangeCommandBar({
         className="border-border hover:bg-muted inline-flex items-center gap-1.5 rounded-md border px-3 py-1.5 text-xs font-medium transition"
       >
         <RefreshCw className="h-3.5 w-3.5" />
-        Refresh
+        {cv.refresh}
       </button>
     </div>
   )

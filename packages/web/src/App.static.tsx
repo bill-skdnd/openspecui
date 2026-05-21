@@ -4,6 +4,7 @@ import { PopArea, setPopRouter } from './components/layout/pop-area'
 import { RootLayoutStatic } from './components/layout/root-layout-static'
 import './index.css'
 import { ArchiveModalProvider } from './lib/archive-modal-context'
+import { UiLocaleProvider } from './lib/i18n/ui-locale-context'
 import { navController } from './lib/nav-controller'
 import { createNavHistory } from './lib/nav-history'
 import { createStaticPopRouteTree, createStaticRouteTree } from './lib/route-tree-static'
@@ -40,10 +41,12 @@ setPopRouter(popRouter)
 export function AppStatic() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ArchiveModalProvider>
-        <ViewTransitionsBootstrap />
-        <RouterProvider router={mainRouter} />
-      </ArchiveModalProvider>
+      <UiLocaleProvider>
+        <ArchiveModalProvider>
+          <ViewTransitionsBootstrap />
+          <RouterProvider router={mainRouter} />
+        </ArchiveModalProvider>
+      </UiLocaleProvider>
     </QueryClientProvider>
   )
 }

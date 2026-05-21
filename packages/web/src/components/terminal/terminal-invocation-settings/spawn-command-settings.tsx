@@ -1,3 +1,5 @@
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { terminalInvocationConfigStore } from '@/lib/terminal-invocation-config'
 import type {
   TerminalShellProfile,
@@ -14,6 +16,8 @@ interface SpawnCommandSettingsProps {
 }
 
 export function SpawnCommandSettings({ spawnCommands, shellProfiles }: SpawnCommandSettingsProps) {
+  const messages = useUiMessages()
+  const ti = messages.terminalInvocation
   const [editingCommand, setEditingCommand] = useState<TerminalSpawnCommand | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
@@ -34,20 +38,22 @@ export function SpawnCommandSettings({ spawnCommands, shellProfiles }: SpawnComm
   return (
     <div className="border-border/60 space-y-2 border-t pt-4">
       <div className="flex items-center justify-between gap-3">
-        <h3 className="text-sm font-medium">Spawn Commands</h3>
+        <h3 className="text-sm font-medium">{ti.spawnCommands}</h3>
         <button
           type="button"
           onClick={openAddDialog}
           className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium hover:opacity-90"
         >
           <Plus className="h-3.5 w-3.5" />
-          Add Command
+          {ti.addCommand}
         </button>
       </div>
 
       <div className="border-border divide-border overflow-hidden rounded-md border">
         {spawnCommands.map((command) => {
           const selectedShell = shellProfiles.find((shell) => shell.id === command.shellProfileId)
+          const editLabel = formatMessage(ti.editItem, { label: command.label })
+          const removeLabel = formatMessage(ti.removeItem, { label: command.label })
           return (
             <div
               key={command.id}
@@ -62,7 +68,7 @@ export function SpawnCommandSettings({ spawnCommands, shellProfiles }: SpawnComm
                 </div>
                 <div className="text-muted-foreground truncate text-xs">
                   {formatBuilderSummary(command)}
-                  {selectedShell ? ` · ${selectedShell.label}` : ' · Default shell'}
+                  {selectedShell ? ` · ${selectedShell.label}` : ` · ${ti.defaultShell}`}
                 </div>
               </div>
               <div className="flex shrink-0 items-center gap-1">
@@ -70,8 +76,8 @@ export function SpawnCommandSettings({ spawnCommands, shellProfiles }: SpawnComm
                   type="button"
                   onClick={() => editCommand(command)}
                   className="hover:bg-muted rounded p-1"
-                  aria-label={`Edit ${command.label}`}
-                  title={`Edit ${command.label}`}
+                  aria-label={editLabel}
+                  title={editLabel}
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -82,8 +88,8 @@ export function SpawnCommandSettings({ spawnCommands, shellProfiles }: SpawnComm
                       terminalInvocationConfigStore.removeCustomSpawnCommand(command.id)
                     }
                     className="inline-flex items-center justify-center rounded bg-red-600 p-1 text-white hover:bg-red-700 focus:outline-none focus:ring-1 focus:ring-red-500"
-                    aria-label={`Remove ${command.label}`}
-                    title={`Remove ${command.label}`}
+                    aria-label={removeLabel}
+                    title={removeLabel}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

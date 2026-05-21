@@ -1,5 +1,7 @@
 import { Dialog } from '@/components/dialog'
 import { Select, type SelectOption } from '@/components/select'
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { useTerminalContext } from '@/lib/terminal-context'
 import { useTerminalInvocationConfig } from '@/lib/use-terminal-invocation-config'
 import {
@@ -77,6 +79,9 @@ export function TerminalSpawnCommandDialog({
   onClose,
   onCreated,
 }: TerminalSpawnCommandDialogProps) {
+  const messages = useUiMessages()
+  const ti = messages.terminalInvocation
+  const common = messages.common
   const advancedSectionId = useId()
   const { createShellSession } = useTerminalContext()
   const { shellProfiles, defaultShellProfile } = useTerminalInvocationConfig()
@@ -136,7 +141,10 @@ export function TerminalSpawnCommandDialog({
 
   const shellOptions = useMemo<SelectOption<string>[]>(
     () => [
-      { value: '', label: `Default (${defaultShellProfile.label})` },
+      {
+        value: '',
+        label: formatMessage(ti.defaultShellWithLabel, { label: defaultShellProfile.label }),
+      },
       ...shellProfiles.map((shell) => ({
         value: shell.id,
         label: shell.label,
@@ -158,8 +166,8 @@ export function TerminalSpawnCommandDialog({
 
   if (!command) {
     return (
-      <Dialog open={open} title="Create terminal" onClose={onClose}>
-        <div className="text-muted-foreground text-sm">Select a command first.</div>
+      <Dialog open={open} title={ti.createTerminal} onClose={onClose}>
+        <div className="text-muted-foreground text-sm">{ti.createTerminalSelectCommand}</div>
       </Dialog>
     )
   }
@@ -170,7 +178,7 @@ export function TerminalSpawnCommandDialog({
       title={
         <>
           <Rocket className="text-primary h-4 w-4" />
-          <span>Create {command.label}</span>
+          <span>{formatMessage(ti.createCommandTitle, { label: command.label })}</span>
         </>
       }
       onClose={onClose}
@@ -183,7 +191,7 @@ export function TerminalSpawnCommandDialog({
             onClick={onClose}
             className="border-border hover:bg-muted rounded-md border px-3 py-1.5 text-xs"
           >
-            Cancel
+            {common.cancel}
           </button>
           <button
             type="button"
@@ -191,19 +199,19 @@ export function TerminalSpawnCommandDialog({
             className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs"
           >
             <Rocket className="h-3.5 w-3.5" />
-            Create
+            {common.create}
           </button>
         </>
       }
     >
       <div className="space-y-4">
         <label className="flex flex-col gap-1 text-xs font-medium">
-          Shell
+          {ti.shellSelect}
           <Select
             value={shellProfileId}
             options={shellOptions}
             onValueChange={setShellProfileId}
-            ariaLabel="Shell"
+            ariaLabel={ti.shellSelect}
           />
         </label>
 
@@ -230,7 +238,7 @@ export function TerminalSpawnCommandDialog({
               onClick={() => setShowAdvanced((current) => !current)}
               className="border-border hover:bg-muted/40 flex w-full items-center justify-between gap-3 rounded-md border px-3 py-2 text-left text-xs transition-colors"
             >
-              <span className="font-medium">Advanced options</span>
+              <span className="font-medium">{ti.advancedOptions}</span>
               <ChevronDown
                 className={`h-4 w-4 shrink-0 transition-transform ${showAdvanced ? 'rotate-180' : ''}`}
               />
@@ -263,7 +271,7 @@ export function TerminalSpawnCommandDialog({
         )}
 
         <div className="bg-muted/30 border-border rounded-md border px-3 py-2 text-xs">
-          <span className="text-muted-foreground mr-1">Command:</span>
+          <span className="text-muted-foreground mr-1">{ti.commandPreview}</span>
           <code className="whitespace-pre-wrap break-words">{commandLine}</code>
         </div>
       </div>

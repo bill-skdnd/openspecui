@@ -91,7 +91,7 @@ describe('AreaNav drag behavior', () => {
     const { container } = render(<AreaNav area="main" tabs={['/dashboard', '/config']} collapsed />)
 
     expect(within(container).getByRole('link', { name: 'Dashboard' })).toBeTruthy()
-    expect(within(container).getByRole('link', { name: 'Config' })).toBeTruthy()
+    expect(within(container).getByRole('link', { name: 'OPSX Config' })).toBeTruthy()
     expect(container.textContent).not.toContain('Dashboard')
     expect(container.textContent).not.toContain('Config')
 

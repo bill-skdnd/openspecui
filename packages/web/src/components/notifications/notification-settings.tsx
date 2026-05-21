@@ -1,5 +1,6 @@
 import { Button } from '@/components/button'
 import { SoundSettingControl } from '@/components/sound-setting-control'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { useNotifications } from '@/lib/notifications/context'
 import { trpcClient } from '@/lib/trpc'
 import type { NotificationSound } from '@openspecui/core/notifications'
@@ -19,6 +20,8 @@ export function NotificationSettings({
   volume,
   systemNotificationsEnabled,
 }: NotificationSettingsProps) {
+  const messages = useUiMessages()
+  const sn = messages.settingsNotifications
   const { browserSupported, browserPermission, requestBrowserPermission, previewSound } =
     useNotifications()
   const [draftVolume, setDraftVolume] = useState(volume)
@@ -36,29 +39,29 @@ export function NotificationSettings({
 
   const permissionLabel =
     browserPermission === 'unsupported'
-      ? 'Unsupported'
+      ? sn.permissionUnsupported
       : browserPermission === 'granted'
-        ? 'Granted'
+        ? sn.permissionGranted
         : browserPermission === 'denied'
-          ? 'Denied'
-          : 'Not requested'
+          ? sn.permissionDenied
+          : sn.permissionNotRequested
 
   return (
     <section className="space-y-4">
       <h2 className="flex items-center gap-2 text-lg font-semibold">
         <Bell className="h-5 w-5" />
-        Notifications
+        {messages.settingsToc.notifications}
       </h2>
       <div className="border-border space-y-4 rounded-lg border p-4">
         <div>
-          <label className="mb-2 block text-sm font-medium">Notification Sound</label>
+          <label className="mb-2 block text-sm font-medium">{sn.sound}</label>
           <div className="flex flex-wrap items-center gap-2">
             <SoundSettingControl
               value={sound}
               defaultValue={DEFAULT_NOTIFICATION_SOUND_ID}
               onValueChange={(nextSound) => saveMutation.mutate({ sound: nextSound })}
               onPreview={(nextSound?: SoundId) => void previewSound(nextSound, draftVolume)}
-              ariaLabel="Notification Sound"
+              ariaLabel={sn.sound}
               previewDisabled={sound === 'silent' || draftVolume === 0}
               volume={draftVolume}
               onVolumeChange={(nextVolume) => {
@@ -75,10 +78,10 @@ export function NotificationSettings({
         <div className="border-border border-t pt-4">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div>
-              <label className="block text-sm font-medium">Enable System Notifications</label>
+              <label className="block text-sm font-medium">{sn.enableSystem}</label>
               <p className="text-muted-foreground mt-1 text-xs">
-                Browser support: {browserSupported ? 'available' : 'unavailable'} · Permission:{' '}
-                {permissionLabel}
+                {sn.browserSupport} {browserSupported ? sn.browserAvailable : sn.browserUnavailable}{' '}
+                · {sn.permission} {permissionLabel}
               </p>
             </div>
             <Button
@@ -87,8 +90,8 @@ export function NotificationSettings({
               activity={browserPermission === 'granted' && systemNotificationsEnabled}
             >
               {browserPermission === 'granted' && systemNotificationsEnabled
-                ? 'Enabled'
-                : 'Request permission'}
+                ? sn.enabled
+                : sn.requestPermission}
             </Button>
           </div>
         </div>

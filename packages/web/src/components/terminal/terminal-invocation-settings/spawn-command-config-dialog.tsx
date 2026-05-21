@@ -2,6 +2,8 @@ import { ButtonGroup, type ButtonGroupOption } from '@/components/button-group'
 import { Dialog } from '@/components/dialog'
 import { Select, type SelectOption } from '@/components/select'
 import { Switch } from '@/components/switch'
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import {
   fieldsToTerminalCommandParameters,
   getTerminalCommandDefaultValues,
@@ -56,19 +58,6 @@ const primaryButtonClassName =
   'bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs font-medium hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-50'
 const destructiveButtonClassName =
   'inline-flex h-8 w-8 items-center justify-center rounded-md bg-red-600 text-white hover:bg-red-700 focus:outline-none focus:ring-1 focus:ring-red-500 disabled:cursor-not-allowed disabled:opacity-50'
-
-const FIELD_TYPE_OPTIONS: SelectOption<EditableFieldType>[] = [
-  { value: 'text', label: 'Text' },
-  { value: 'textarea', label: 'Textarea' },
-  { value: 'boolean', label: 'Boolean' },
-  { value: 'select', label: 'Select' },
-]
-
-const BUILDER_PART_OPTIONS: SelectOption<EditableBuilderPart['kind']>[] = [
-  { value: 'literal', label: 'Literal' },
-  { value: 'field', label: 'Field' },
-  { value: 'booleanFlag', label: 'Boolean Flag' },
-]
 
 const BUILDER_KIND_OPTIONS = [
   { value: 'argv', label: 'argv' },
@@ -175,15 +164,18 @@ function editableToBuilderPart(part: EditableBuilderPart): TerminalCommandBuilde
     : null
 }
 
-function makeDefaultFields(command: TerminalSpawnCommand | null): EditableField[] {
+function makeDefaultFields(
+  command: TerminalSpawnCommand | null,
+  defaultPromptLabel: string
+): EditableField[] {
   if (command?.fields.length) return command.fields.map(fieldToEditable)
   return [
     {
       key: createEditableKey('field'),
       id: 'prompt',
-      label: 'Prompt',
+      label: defaultPromptLabel,
       type: 'textarea',
-      description: 'Prompt',
+      description: defaultPromptLabel,
       defaultValue: '',
       options: '',
       required: false,
@@ -210,7 +202,8 @@ function makeDefaultBuilderParts(command: TerminalSpawnCommand | null): Editable
 }
 
 function makeSampleValues(
-  fields: readonly TerminalCommandField[]
+  fields: readonly TerminalCommandField[],
+  examplePrompt: string
 ): Record<string, TerminalCommandFieldValue> {
   const values: Record<string, TerminalCommandFieldValue> = {}
   for (const field of fields) {
@@ -221,7 +214,7 @@ function makeSampleValues(
     } else if (field.type === 'select') {
       values[field.id] = field.options[0] ?? ''
     } else {
-      values[field.id] = field.id === 'prompt' ? 'Example prompt' : `example-${field.id}`
+      values[field.id] = field.id === 'prompt' ? examplePrompt : `example-${field.id}`
     }
   }
   return values
@@ -234,13 +227,43 @@ export function SpawnCommandConfigDialog({
   onClose,
   onSave,
 }: SpawnCommandConfigDialogProps) {
+  const messages = useUiMessages()
+  const ti = messages.terminalInvocation
+  const st = messages.settingsTerminal
+  const common = messages.common
   const [label, setLabel] = useState('')
   const [description, setDescription] = useState('')
   const [shellProfileId, setShellProfileId] = useState('')
   const [builderKind, setBuilderKind] = useState<TerminalCommandBuilder['kind']>('argv')
   const [shellLineTemplate, setShellLineTemplate] = useState('')
-  const [fields, setFields] = useState<EditableField[]>(makeDefaultFields(null))
+  const [fields, setFields] = useState<EditableField[]>([])
   const [parts, setParts] = useState<EditableBuilderPart[]>(makeDefaultBuilderParts(null))
+
+  const fieldTypeOptions = useMemo<SelectOption<EditableFieldType>[]>(
+    () => [
+      { value: 'text', label: ti.fieldTypeText },
+      { value: 'textarea', label: ti.fieldTypeTextarea },
+      { value: 'boolean', label: ti.fieldTypeBoolean },
+      { value: 'select', label: ti.fieldTypeSelect },
+    ],
+    [ti]
+  )
+  const builderPartOptions = useMemo<SelectOption<EditableBuilderPart['kind']>[]>(
+    () => [
+      { value: 'literal', label: ti.partTypeLiteral },
+      { value: 'field', label: ti.partTypeField },
+      { value: 'booleanFlag', label: ti.partTypeBooleanFlag },
+    ],
+    [ti]
+  )
+  const localizedBuilderKindOptions = useMemo(
+    () =>
+      BUILDER_KIND_OPTIONS.map((option) => ({
+        ...option,
+        label: option.value === 'argv' ? ti.builderArgv : ti.builderShellLine,
+      })),
+    [ti]
+  )
 
   useEffect(() => {
     if (!open) return
@@ -249,9 +272,9 @@ export function SpawnCommandConfigDialog({
     setShellProfileId(command?.shellProfileId ?? '')
     setBuilderKind(command?.builder?.kind ?? 'argv')
     setShellLineTemplate(command?.builder?.kind === 'shellLine' ? command.builder.template : '')
-    setFields(makeDefaultFields(command))
+    setFields(makeDefaultFields(command, st.defaultPromptLabel))
     setParts(makeDefaultBuilderParts(command))
-  }, [command, open])
+  }, [command, open, st.defaultPromptLabel])
 
   const normalizedFields = useMemo(() => fields.map(editableToField), [fields])
   const parameters = useMemo(
@@ -280,13 +303,13 @@ export function SpawnCommandConfigDialog({
   )
   const shellOptions = useMemo<SelectOption<string>[]>(
     () => [
-      { value: '', label: 'Default shell' },
+      { value: '', label: ti.defaultShell },
       ...shellProfiles.map((shell) => ({
         value: shell.id,
         label: shell.label,
       })),
     ],
-    [shellProfiles]
+    [shellProfiles, ti.defaultShell]
   )
   const fieldOptions = useMemo<SelectOption<string>[]>(
     () =>
@@ -325,14 +348,14 @@ export function SpawnCommandConfigDialog({
   const previewLine = useMemo(() => {
     const values = {
       ...getTerminalCommandDefaultValues(previewCommand),
-      ...makeSampleValues(normalizedFields),
+      ...makeSampleValues(normalizedFields, ti.examplePrompt),
     }
     return renderTerminalSpawnCommandLine({
       command: previewCommand,
       values,
       quoteStyle: selectedShell?.quoteStyle ?? 'posix',
     })
-  }, [normalizedFields, previewCommand, selectedShell?.quoteStyle])
+  }, [normalizedFields, previewCommand, selectedShell?.quoteStyle, ti.examplePrompt])
 
   const addField = () => {
     const nextIndex = fields.length + 1
@@ -341,7 +364,7 @@ export function SpawnCommandConfigDialog({
       {
         key: createEditableKey('field'),
         id: `arg${nextIndex}`,
-        label: `Arg ${nextIndex}`,
+        label: formatMessage(ti.argN, { index: String(nextIndex) }),
         type: 'text',
         description: '',
         defaultValue: '',
@@ -362,7 +385,7 @@ export function SpawnCommandConfigDialog({
           {
             key: createEditableKey('field'),
             id: fieldId,
-            label: 'Flag Enabled',
+            label: ti.flagEnabled,
             type: 'boolean',
             description: '',
             defaultValue: false,
@@ -430,7 +453,7 @@ export function SpawnCommandConfigDialog({
           ) : (
             <Plus className="text-primary h-4 w-4" />
           )}
-          <span>{command ? 'Edit Command' : 'Add Command'}</span>
+          <span>{command ? ti.editCommand : ti.addCommand}</span>
         </>
       }
       onClose={onClose}
@@ -442,7 +465,7 @@ export function SpawnCommandConfigDialog({
             onClick={onClose}
             className="border-border hover:bg-muted rounded-md border px-3 py-1.5 text-xs"
           >
-            Cancel
+            {common.cancel}
           </button>
           <button
             type="button"
@@ -451,7 +474,7 @@ export function SpawnCommandConfigDialog({
             className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
           >
             {command ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-            {command ? 'Save' : 'Add'}
+            {command ? common.save : common.add}
           </button>
         </>
       }
@@ -459,30 +482,30 @@ export function SpawnCommandConfigDialog({
       <div className="grid gap-5">
         <section className="grid gap-3 md:grid-cols-[minmax(0,1fr)_220px]">
           <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
-            Label
+            {ti.commandLabel}
             <input
               value={label}
               onChange={(event) => setLabel(event.target.value)}
-              placeholder="Command label"
+              placeholder={st.commandLabelPlaceholder}
               className={inputClassName}
             />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
-            Shell
+            {ti.shellSelect}
             <Select
               value={shellProfileId}
               options={shellOptions}
               onValueChange={setShellProfileId}
-              ariaLabel="Shell"
+              ariaLabel={ti.shellSelect}
               className={inputClassName}
             />
           </label>
           <label className="flex min-w-0 flex-col gap-1 text-xs font-medium md:col-span-2">
-            Description
+            {ti.description}
             <input
               value={description}
               onChange={(event) => setDescription(event.target.value)}
-              placeholder="Optional description"
+              placeholder={st.optionalDescriptionPlaceholder}
               className={inputClassName}
             />
           </label>
@@ -490,10 +513,10 @@ export function SpawnCommandConfigDialog({
 
         <section className="space-y-2">
           <div className="flex items-center justify-between gap-3">
-            <h3 className="text-sm font-medium">Parameters</h3>
+            <h3 className="text-sm font-medium">{ti.parameters}</h3>
             <button type="button" onClick={addField} className={primaryButtonClassName}>
               <Plus className="h-3.5 w-3.5" />
-              Add Parameter
+              {ti.addParameter}
             </button>
           </div>
           <div className="space-y-2">
@@ -501,7 +524,7 @@ export function SpawnCommandConfigDialog({
               <div key={field.key} className="border-border rounded-md border p-3">
                 <div className="mb-3 flex items-center justify-between gap-3">
                   <div className="text-muted-foreground text-[11px] font-medium uppercase">
-                    Parameter {index + 1}
+                    {formatMessage(ti.parameterN, { index: String(index + 1) })}
                   </div>
                   <div className="flex items-center gap-3">
                     <label className="flex items-center gap-2 text-xs">
@@ -515,7 +538,7 @@ export function SpawnCommandConfigDialog({
                           )
                         }
                       />
-                      Advanced
+                      {ti.advanced}
                     </label>
                     <button
                       type="button"
@@ -525,8 +548,10 @@ export function SpawnCommandConfigDialog({
                         )
                       }
                       className={destructiveButtonClassName}
-                      aria-label={`Remove ${field.label || field.id}`}
-                      title={`Remove ${field.label || field.id}`}
+                      aria-label={formatMessage(ti.removeItem, {
+                        label: field.label || field.id,
+                      })}
+                      title={formatMessage(ti.removeItem, { label: field.label || field.id })}
                     >
                       <Trash2 className="h-4 w-4" />
                     </button>
@@ -535,7 +560,7 @@ export function SpawnCommandConfigDialog({
 
                 <div className="grid gap-3 md:grid-cols-[150px_minmax(0,1fr)]">
                   <label className={fieldLabelClassName}>
-                    Field
+                    {ti.field}
                     <input
                       value={field.id}
                       onChange={(event) => {
@@ -557,12 +582,12 @@ export function SpawnCommandConfigDialog({
                           )
                         }
                       }}
-                      placeholder="fieldId"
+                      placeholder={st.fieldIdPlaceholder}
                       className={inputClassName}
                     />
                   </label>
                   <label className={fieldLabelClassName}>
-                    Title
+                    {ti.title}
                     <input
                       value={field.label}
                       onChange={(event) =>
@@ -572,12 +597,12 @@ export function SpawnCommandConfigDialog({
                           )
                         )
                       }
-                      placeholder="Label"
+                      placeholder={st.labelPlaceholder}
                       className={inputClassName}
                     />
                   </label>
                   <label className={`${fieldLabelClassName} md:col-span-2`}>
-                    Description
+                    {ti.fieldDescription}
                     <input
                       value={field.description}
                       onChange={(event) =>
@@ -589,7 +614,7 @@ export function SpawnCommandConfigDialog({
                           )
                         )
                       }
-                      placeholder="Shown below the rendered field"
+                      placeholder={st.descriptionBelowField}
                       className={inputClassName}
                     />
                   </label>
@@ -597,10 +622,10 @@ export function SpawnCommandConfigDialog({
 
                 <div className="mt-3 grid gap-3 md:grid-cols-[180px_minmax(0,1fr)_160px]">
                   <label className={fieldLabelClassName}>
-                    Control Type
+                    {ti.controlType}
                     <Select
                       value={field.type}
-                      options={FIELD_TYPE_OPTIONS}
+                      options={fieldTypeOptions}
                       onValueChange={(nextType) =>
                         setFields((current) =>
                           current.map((item, itemIndex) =>
@@ -621,7 +646,7 @@ export function SpawnCommandConfigDialog({
                   </label>
                   {field.type === 'textarea' ? (
                     <label className={fieldLabelClassName}>
-                      Default Value
+                      {ti.defaultValue}
                       <textarea
                         value={typeof field.defaultValue === 'string' ? field.defaultValue : ''}
                         onChange={(event) =>
@@ -633,19 +658,19 @@ export function SpawnCommandConfigDialog({
                             )
                           )
                         }
-                        placeholder="Default text"
+                        placeholder={st.defaultText}
                         rows={3}
                         className={inputClassName}
                       />
                     </label>
                   ) : field.type === 'boolean' ? (
                     <label className={fieldLabelClassName}>
-                      Default Value
+                      {ti.defaultValue}
                       <Select
                         value={field.defaultValue === true ? 'true' : 'false'}
                         options={[
-                          { value: 'false', label: 'false' },
-                          { value: 'true', label: 'true' },
+                          { value: 'false', label: common.false },
+                          { value: 'true', label: common.true },
                         ]}
                         onValueChange={(nextValue) =>
                           setFields((current) =>
@@ -662,7 +687,7 @@ export function SpawnCommandConfigDialog({
                     </label>
                   ) : (
                     <label className={fieldLabelClassName}>
-                      Default Value
+                      {ti.defaultValue}
                       <input
                         value={typeof field.defaultValue === 'string' ? field.defaultValue : ''}
                         onChange={(event) =>
@@ -674,15 +699,17 @@ export function SpawnCommandConfigDialog({
                             )
                           )
                         }
-                        placeholder={field.type === 'select' ? 'Default option' : 'Default value'}
+                        placeholder={
+                          field.type === 'select' ? st.defaultOption : st.defaultValuePlaceholder
+                        }
                         className={inputClassName}
                       />
                     </label>
                   )}
                   <label className={fieldLabelClassName}>
-                    Required
+                    {ti.required}
                     <span className="border-border flex min-h-9 items-center justify-between gap-3 rounded-md border px-3 py-2 text-xs">
-                      <span>Required</span>
+                      <span>{ti.required}</span>
                       <Switch
                         checked={field.required}
                         onCheckedChange={(checked) =>
@@ -700,7 +727,7 @@ export function SpawnCommandConfigDialog({
                 {field.type === 'select' && (
                   <div className="mt-3">
                     <label className={fieldLabelClassName}>
-                      Select Options
+                      {ti.selectOptions}
                       <input
                         value={field.options}
                         onChange={(event) =>
@@ -710,7 +737,7 @@ export function SpawnCommandConfigDialog({
                             )
                           )
                         }
-                        placeholder="Option A, Option B"
+                        placeholder={st.selectOptionsPlaceholder}
                         className={inputClassName}
                       />
                     </label>
@@ -723,21 +750,21 @@ export function SpawnCommandConfigDialog({
 
         <section className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-3">
-            <h3 className="text-sm font-medium">Builder</h3>
+            <h3 className="text-sm font-medium">{ti.builder}</h3>
             <ButtonGroup<TerminalCommandBuilder['kind']>
               value={builderKind}
               onChange={setBuilderKind}
-              options={BUILDER_KIND_OPTIONS}
+              options={localizedBuilderKindOptions}
             />
           </div>
 
           {builderKind === 'shellLine' ? (
             <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
-              Template
+              {ti.template}
               <textarea
                 value={shellLineTemplate}
                 onChange={(event) => setShellLineTemplate(event.target.value)}
-                placeholder="claude {{prompt}}"
+                placeholder={st.templatePlaceholder}
                 rows={4}
                 className={inputClassName}
               />
@@ -750,21 +777,21 @@ export function SpawnCommandConfigDialog({
                   onClick={() => addPart('literal')}
                   className={primaryButtonClassName}
                 >
-                  Add Literal
+                  {ti.addLiteral}
                 </button>
                 <button
                   type="button"
                   onClick={() => addPart('field')}
                   className={primaryButtonClassName}
                 >
-                  Add Field
+                  {ti.addField}
                 </button>
                 <button
                   type="button"
                   onClick={() => addPart('booleanFlag')}
                   className={primaryButtonClassName}
                 >
-                  Add Boolean Flag
+                  {ti.addBooleanFlag}
                 </button>
               </div>
               {parts.map((part, index) => (
@@ -773,13 +800,13 @@ export function SpawnCommandConfigDialog({
                   className="border-border grid items-end gap-3 rounded-md border p-3 md:grid-cols-[150px_minmax(0,1fr)_minmax(0,1fr)_auto]"
                 >
                   <div className="text-muted-foreground text-[11px] font-medium uppercase md:col-span-4">
-                    Builder Part {index + 1}
+                    {formatMessage(ti.builderPartN, { index: String(index + 1) })}
                   </div>
                   <label className={fieldLabelClassName}>
-                    Part Type
+                    {ti.partType}
                     <Select
                       value={part.kind}
-                      options={BUILDER_PART_OPTIONS}
+                      options={builderPartOptions}
                       onValueChange={(nextKind) =>
                         setParts((current) =>
                           current.map((item, itemIndex) =>
@@ -798,7 +825,7 @@ export function SpawnCommandConfigDialog({
                   </label>
                   {part.kind === 'literal' ? (
                     <label className={fieldLabelClassName}>
-                      Literal Value
+                      {ti.literalValue}
                       <input
                         value={part.value}
                         onChange={(event) =>
@@ -808,13 +835,13 @@ export function SpawnCommandConfigDialog({
                             )
                           )
                         }
-                        placeholder="claude"
+                        placeholder={st.literalPlaceholder}
                         className={inputClassName}
                       />
                     </label>
                   ) : (
                     <label className={fieldLabelClassName}>
-                      Source Field
+                      {ti.sourceField}
                       <Select
                         value={part.fieldId}
                         options={fieldOptions}
@@ -832,7 +859,7 @@ export function SpawnCommandConfigDialog({
                   )}
                   {part.kind === 'booleanFlag' ? (
                     <label className={fieldLabelClassName}>
-                      Flag Token
+                      {ti.flagToken}
                       <input
                         value={part.flag}
                         onChange={(event) =>
@@ -842,13 +869,13 @@ export function SpawnCommandConfigDialog({
                             )
                           )
                         }
-                        placeholder="--flag"
+                        placeholder={st.flagTokenPlaceholder}
                         className={inputClassName}
                       />
                     </label>
                   ) : part.kind === 'field' ? (
                     <label className={fieldLabelClassName}>
-                      Prefix
+                      {ti.prefix}
                       <input
                         value={part.prefix}
                         onChange={(event) =>
@@ -858,7 +885,7 @@ export function SpawnCommandConfigDialog({
                             )
                           )
                         }
-                        placeholder="Prefix"
+                        placeholder={ti.prefix}
                         className={inputClassName}
                       />
                     </label>
@@ -885,7 +912,7 @@ export function SpawnCommandConfigDialog({
         </section>
 
         <div className="bg-muted/30 border-border rounded-md border px-3 py-2 text-xs">
-          <span className="text-muted-foreground mr-1">Preview:</span>
+          <span className="text-muted-foreground mr-1">{ti.preview}</span>
           <code className="whitespace-pre-wrap break-words">{previewLine}</code>
           <div className="text-muted-foreground mt-1">{formatBuilderSummary(previewCommand)}</div>
         </div>

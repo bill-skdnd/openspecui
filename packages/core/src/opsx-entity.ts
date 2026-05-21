@@ -54,7 +54,10 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function normalizeOpsxEntityPath(path: string): string {
-  return path.replace(/\\/g, '/').replace(/^\.?\//, '').replace(/^\/+/, '')
+  return path
+    .replace(/\\/g, '/')
+    .replace(/^\.?\//, '')
+    .replace(/^\/+/, '')
 }
 
 export function isOpsxGlobPattern(path: string): boolean {

@@ -1,3 +1,5 @@
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { isStaticMode } from '@/lib/static-mode'
 import { queryClient, trpc, trpcClient } from '@/lib/trpc'
 import { useConfigSubscription } from '@/lib/use-subscription'
@@ -21,6 +23,8 @@ function formatExecutePath(command: string, args: readonly string[] = []): strin
 }
 
 export function CliHealthGate() {
+  const messages = useUiMessages()
+
   if (isStaticMode()) return null
 
   const { data: config } = useConfigSubscription()
@@ -77,10 +81,17 @@ export function CliHealthGate() {
         <div className="flex items-start gap-2">
           <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-amber-600 dark:text-amber-300" />
           <div className="space-y-1">
-            <div className="font-medium">OpenSpec CLI {data.version} is legacy-compatible</div>
+            <div className="font-medium">
+              {formatMessage(messages.cliHealth.legacyCompatibleTitle, {
+                version: data.version ?? '',
+              })}
+            </div>
             <p className="text-muted-foreground text-xs">
-              OpenSpecUI {OPENSPECUI_TARGET_MAJOR}.x accepts {OPENSPEC_CLI_ACCEPTED_RANGE}. Upgrade
-              to {OPENSPEC_CLI_RECOMMENDED_RANGE} for the current line.
+              {formatMessage(messages.cliHealth.legacyCompatibleBody, {
+                targetMajor: OPENSPECUI_TARGET_MAJOR,
+                acceptedRange: OPENSPEC_CLI_ACCEPTED_RANGE,
+                recommendedRange: OPENSPEC_CLI_RECOMMENDED_RANGE,
+              })}
             </p>
           </div>
         </div>
@@ -90,21 +101,23 @@ export function CliHealthGate() {
 
   const checking = isFetching || saveCliCommandMutation.isPending
 
-  const reason = !data?.available ? data?.error || 'OpenSpec CLI not found.' : compatibility.message
+  const reason = !data?.available
+    ? data?.error || messages.cliHealth.cliNotFound
+    : compatibility.message
 
   return (
     <div className="bg-background/80 fixed inset-0 z-50 flex items-center justify-center backdrop-blur-sm">
       <div className="border-border bg-background mx-4 max-w-xl space-y-4 rounded-lg border p-6 shadow-xl">
         <div className="flex items-center gap-2 text-lg font-semibold">
           <AlertCircle className="h-5 w-5 text-amber-500" />
-          OpenSpec CLI {OPENSPEC_CLI_ACCEPTED_RANGE} Required
+          {formatMessage(messages.cliHealth.requiredTitle, {
+            acceptedRange: OPENSPEC_CLI_ACCEPTED_RANGE,
+          })}
         </div>
         <p className="text-muted-foreground text-sm">{reason}</p>
         <div className="space-y-2">
-          <label className="text-sm font-medium">Execute Path</label>
-          <p className="text-muted-foreground text-sm">
-            Set the exact command used to run OpenSpec. Save will immediately re-check availability.
-          </p>
+          <label className="text-sm font-medium">{messages.cliHealth.executePathLabel}</label>
+          <p className="text-muted-foreground text-sm">{messages.cliHealth.executePathHelp}</p>
           <div className="flex gap-2">
             <input
               type="text"
@@ -118,12 +131,14 @@ export function CliHealthGate() {
               disabled={saveCliCommandMutation.isPending || cliCommand.trim() === savedCliCommand}
               className="bg-primary text-primary-foreground rounded-md px-4 py-2 text-sm hover:opacity-90 disabled:opacity-50"
             >
-              {saveCliCommandMutation.isPending ? 'Saving...' : 'Save'}
+              {saveCliCommandMutation.isPending
+                ? messages.cliHealth.saving
+                : messages.cliHealth.save}
             </button>
           </div>
         </div>
         <div className="text-muted-foreground text-sm">
-          Install or upgrade the CLI:
+          {messages.cliHealth.installHint}
           <code className="bg-muted ml-2 rounded px-1">npm install -g @fission-ai/openspec</code>
         </div>
         <div className="flex items-center gap-2 text-sm">
@@ -137,7 +152,7 @@ export function CliHealthGate() {
             ) : (
               <Terminal className="h-4 w-4" />
             )}
-            {checking ? 'Checking...' : 'Recheck'}
+            {checking ? messages.cliHealth.checking : messages.cliHealth.recheck}
           </button>
         </div>
       </div>

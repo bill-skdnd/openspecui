@@ -1,21 +1,24 @@
-import { formatRelativeTime } from '@/lib/format-time'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
+import { useFormatRelativeTime } from '@/lib/i18n/use-format-time'
 import { useSpecsSubscription } from '@/lib/use-subscription'
 import { VTLink } from '@/lib/view-transitions/navigation'
 import { getSharedElementBinding } from '@/lib/view-transitions/shared-elements'
 import { ChevronRight, FileText } from 'lucide-react'
 
 export function SpecList() {
+  const messages = useUiMessages()
+  const formatRelativeTime = useFormatRelativeTime()
   const { data: specs, isLoading } = useSpecsSubscription()
 
   if (isLoading && !specs) {
-    return <div className="route-loading animate-pulse">Loading specs...</div>
+    return <div className="route-loading animate-pulse">{messages.specs.loading}</div>
   }
 
   return (
     <div className="space-y-6 p-4">
       <h1 className="font-nav flex items-center gap-2 text-2xl font-bold">
         <FileText className="h-6 w-6 shrink-0" />
-        Specifications
+        {messages.specs.title}
       </h1>
 
       <div className="border-border divide-border divide-y rounded-lg border">
@@ -63,9 +66,7 @@ export function SpecList() {
           )
         })}
         {specs?.length === 0 && (
-          <div className="text-muted-foreground p-4 text-center">
-            No specs found. Create a spec in <code>openspec/specs/</code>
-          </div>
+          <div className="text-muted-foreground p-4 text-center">{messages.specs.empty}</div>
         )}
       </div>
     </div>

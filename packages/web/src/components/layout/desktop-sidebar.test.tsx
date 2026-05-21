@@ -101,7 +101,7 @@ describe('DesktopSidebar', () => {
     expect(screen.queryByText('Dashboard')).toBeNull()
     expect(screen.queryByText('Bottom')).toBeNull()
 
-    expect(screen.getByRole('button', { name: 'Search' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Open search' })).toBeTruthy()
     expect(screen.getByRole('link', { name: 'Dashboard' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Git' })).toBeTruthy()
 
@@ -114,7 +114,7 @@ describe('DesktopSidebar', () => {
     const { container } = render(<DesktopSidebar />)
 
     fireEvent.click(screen.getByRole('button', { name: 'Collapse sidebar' }))
-    fireEvent.click(within(container).getByRole('button', { name: 'Search' }))
+    fireEvent.click(within(container).getByRole('button', { name: 'Open search' }))
 
     expect(activatePopMock).toHaveBeenCalledWith('/search')
   })

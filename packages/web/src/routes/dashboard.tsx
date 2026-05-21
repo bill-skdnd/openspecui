@@ -23,8 +23,10 @@ import {
   sortDashboardGitEntries,
   type DashboardGitAutoRefreshPreset,
 } from '@/lib/dashboard-git'
-import { formatRelativeTime } from '@/lib/format-time'
 import { buildGitEntryHrefFromEntry } from '@/lib/git-panel'
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
+import { useFormatRelativeTime } from '@/lib/i18n/use-format-time'
 import { isStaticMode } from '@/lib/static-mode'
 import {
   refreshDashboardGitSnapshot,
@@ -99,8 +101,8 @@ function createDefaultTrendKinds(): Record<DashboardMetricKey, DashboardTrendKin
   }
 }
 
-function formatArtifactLabel(id: string): string {
-  if (!id) return 'Unknown'
+function formatArtifactLabel(id: string, unknownLabel: string): string {
+  if (!id) return unknownLabel
   return id
     .split(/[-_]/g)
     .filter(Boolean)
@@ -129,7 +131,8 @@ function sortArtifactIdsForSchema(schemaName: string, artifactIds: string[]): st
 function buildWorkflowSchemaCards(
   statuses: ChangeStatus[],
   schemaCatalog: Array<{ schemaName: string; artifactIds: string[] }>,
-  taskCompleteChangeIds: ReadonlySet<string>
+  taskCompleteChangeIds: ReadonlySet<string>,
+  unknownLabel: string
 ): Array<{
   schemaName: string
   readyToArchive: number
@@ -194,7 +197,7 @@ function buildWorkflowSchemaCards(
 
         return {
           id,
-          label: formatArtifactLabel(id),
+          label: formatArtifactLabel(id, unknownLabel),
           draft,
           ready,
           blocked,
@@ -242,6 +245,8 @@ function getStepPalette(stepName: string): {
 }
 
 export function Dashboard() {
+  const messages = useUiMessages()
+  const formatRelativeTime = useFormatRelativeTime()
   const staticMode = isStaticMode()
   const { data: overview, isLoading, error } = useDashboardOverviewSubscription()
   const { data: gitTaskStatus } = useDashboardGitTaskStatusSubscription()
@@ -356,32 +361,37 @@ export function Dashboard() {
     runDashboardGitRefresh('manual-button')
   }, [clearGitAutoRefreshTimer, runDashboardGitRefresh])
 
-  const handleRemoveDetachedWorktree = useCallback(async (worktree: DashboardGitWorktree) => {
-    if (isStaticMode() || worktree.isCurrent || !worktree.detached || isHttpUrl(worktree.path)) {
-      return
-    }
+  const handleRemoveDetachedWorktree = useCallback(
+    async (worktree: DashboardGitWorktree) => {
+      if (isStaticMode() || worktree.isCurrent || !worktree.detached || isHttpUrl(worktree.path)) {
+        return
+      }
 
-    const confirmed = window.confirm(
-      [
-        'Remove detached worktree?',
-        '',
-        worktree.path,
-        '',
-        'This runs git worktree remove --force.',
-      ].join('\n')
-    )
-    if (!confirmed) return
+      const confirmed = window.confirm(
+        [
+          messages.dashboard.removeDetachedWorktreeTitle,
+          '',
+          worktree.path,
+          '',
+          messages.dashboard.removeDetachedWorktreeBody,
+        ].join('\n')
+      )
+      if (!confirmed) return
 
-    setRemovingWorktreePath(worktree.path)
-    try {
-      await removeDetachedDashboardWorktree(worktree.path)
-    } catch (error) {
-      console.error('[Dashboard] Failed to remove detached worktree:', error)
-      window.alert(error instanceof Error ? error.message : 'Failed to remove detached worktree.')
-    } finally {
-      setRemovingWorktreePath((current) => (current === worktree.path ? null : current))
-    }
-  }, [])
+      setRemovingWorktreePath(worktree.path)
+      try {
+        await removeDetachedDashboardWorktree(worktree.path)
+      } catch (error) {
+        console.error('[Dashboard] Failed to remove detached worktree:', error)
+        window.alert(
+          error instanceof Error ? error.message : messages.dashboard.removeDetachedWorktreeFailed
+        )
+      } finally {
+        setRemovingWorktreePath((current) => (current === worktree.path ? null : current))
+      }
+    },
+    [messages.dashboard]
+  )
 
   useEffect(() => {
     gitRefreshRequestRef.current = gitRefreshRequest
@@ -506,8 +516,14 @@ export function Dashboard() {
     [activeChanges]
   )
   const workflowSchemaCards = useMemo(
-    () => buildWorkflowSchemaCards(activeStatuses, workflowSchemaCatalog, taskCompleteChangeIds),
-    [activeStatuses, taskCompleteChangeIds, workflowSchemaCatalog]
+    () =>
+      buildWorkflowSchemaCards(
+        activeStatuses,
+        workflowSchemaCatalog,
+        taskCompleteChangeIds,
+        messages.common.unknown
+      ),
+    [activeStatuses, messages.common.unknown, taskCompleteChangeIds, workflowSchemaCatalog]
   )
   const applyTrackedArtifactBySchema = useMemo(() => {
     const details = configBundle?.schemaDetails ?? {}
@@ -523,14 +539,14 @@ export function Dashboard() {
   }, [configBundle])
 
   if (isLoading && !overview) {
-    return <div className="route-loading animate-pulse">Loading dashboard...</div>
+    return <div className="route-loading animate-pulse">{messages.dashboard.loading}</div>
   }
 
   if (error) {
     return (
       <div className="text-destructive flex items-center gap-2">
         <AlertCircle className="h-5 w-5" />
-        Error loading dashboard: {error.message}
+        {messages.dashboard.errorLoading} {error.message}
       </div>
     )
   }
@@ -578,7 +594,7 @@ export function Dashboard() {
   const renderHistoryCards = () => (
     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
       <DashboardMetricCard
-        label="Specifications / Requirements"
+        label={messages.dashboard.specsRequirementsCard}
         value={`${summary.specifications} / ${summary.requirements}`}
         icon={FileText}
         availability={cardAvailability.specifications}
@@ -588,7 +604,7 @@ export function Dashboard() {
         className="min-h-44 sm:min-h-48 lg:min-h-52 xl:min-h-56"
       />
       <DashboardMetricCard
-        label="Archived Changes / Completed Tasks"
+        label={messages.dashboard.archivedChangesCard}
         value={`${summary.completedChanges} / ${summary.archivedTasksCompleted}`}
         icon={Archive}
         availability={cardAvailability.completedChanges}
@@ -604,16 +620,18 @@ export function Dashboard() {
     <div className={`grid min-w-0 gap-3 ${showGitSnapshot ? 'xl:grid-cols-2' : 'xl:grid-cols-1'}`}>
       <section className="@container min-w-0 space-y-2">
         <div>
-          <h2 className="font-medium">Workflow Progress</h2>
+          <h2 className="font-medium">{messages.dashboard.workflowProgress}</h2>
           <p className="text-muted-foreground text-xs">
-            Status coverage: {activeStatuses.length}/{activeChanges.length} active changes have
-            workflow status snapshots.
+            {formatMessage(messages.dashboard.statusCoverage, {
+              withStatus: activeStatuses.length,
+              total: activeChanges.length,
+            })}
           </p>
         </div>
 
         {workflowSchemaCards.length === 0 ? (
           <div className="text-muted-foreground rounded-md border border-dashed px-3 py-4 text-sm">
-            No workflow status available.
+            {messages.dashboard.noWorkflowStatus}
           </div>
         ) : (
           <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,18rem),1fr))] gap-2">
@@ -633,14 +651,16 @@ export function Dashboard() {
                       shape="box"
                       className="text-muted-foreground border"
                     >
-                      archive-ready {schema.readyToArchive}
+                      {formatMessage(messages.workflowSteps.archiveReady, {
+                        count: schema.readyToArchive,
+                      })}
                     </Badge>
                   ) : null}
                 </div>
                 <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,8rem),1fr))] gap-2">
                   {schema.steps.length === 0 ? (
                     <div className="text-muted-foreground border-border/70 rounded-md border border-dashed px-2 py-1.5 text-[11px]">
-                      No artifacts in schema.
+                      {messages.dashboard.noArtifactsInSchema}
                     </div>
                   ) : (
                     schema.steps.map((step) => {
@@ -664,15 +684,21 @@ export function Dashboard() {
                           </div>
                           <div className="relative space-y-0 text-[10px]">
                             <div className="flex items-center justify-between">
-                              <span className="text-current/75">Draft</span>
+                              <span className="text-current/75">
+                                {messages.workflowSteps.draft}
+                              </span>
                               <span className="font-mono">{step.draft}</span>
                             </div>
                             <div className="flex items-center justify-between">
-                              <span className="text-current/75">Ready</span>
+                              <span className="text-current/75">
+                                {messages.workflowSteps.ready}
+                              </span>
                               <span className="font-mono">{step.ready}</span>
                             </div>
                             <div className="flex items-center justify-between">
-                              <span className="text-current/75">Blocked</span>
+                              <span className="text-current/75">
+                                {messages.workflowSteps.blocked}
+                              </span>
                               <span className="font-mono">{step.blocked}</span>
                             </div>
                           </div>
@@ -691,9 +717,9 @@ export function Dashboard() {
         <section className="min-w-0 space-y-2">
           <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <h2 className="font-medium">Git Snapshot</h2>
+              <h2 className="font-medium">{messages.dashboard.gitSnapshot}</h2>
               <p className="text-muted-foreground truncate text-xs">
-                Default branch: {git.defaultBranch}
+                {formatMessage(messages.dashboard.defaultBranch, { branch: git.defaultBranch })}
               </p>
             </div>
             {!staticMode ? (
@@ -736,7 +762,7 @@ export function Dashboard() {
                   <RefreshCw
                     className={`h-3.5 w-3.5 ${animateRefreshButton ? 'animate-spin' : ''}`}
                   />
-                  Refresh
+                  {messages.dashboard.refresh}
                 </button>
               </div>
             ) : null}
@@ -745,7 +771,7 @@ export function Dashboard() {
             <div className="mb-2 flex items-center gap-1.5">
               <GitBranch className="text-muted-foreground h-4 w-4 shrink-0" />
               <span className="text-muted-foreground truncate text-xs">
-                Default branch: {git.defaultBranch}
+                {formatMessage(messages.dashboard.defaultBranch, { branch: git.defaultBranch })}
               </span>
             </div>
 
@@ -790,14 +816,14 @@ export function Dashboard() {
               </div>
             ) : (
               <div className="text-muted-foreground rounded-md border border-dashed px-2.5 py-2 text-xs">
-                No worktree snapshot available.
+                {messages.dashboard.noWorktreeSnapshot}
               </div>
             )}
 
             {otherWorktrees.length > 0 && (
               <div className="border-border/70 mt-3 space-y-1 border-t pt-2">
                 <div className="text-muted-foreground text-xs uppercase tracking-wide">
-                  Other Worktrees
+                  {messages.dashboard.otherWorktrees}
                 </div>
                 {otherWorktrees.map((worktree) => (
                   <WorktreeRow
@@ -819,9 +845,12 @@ export function Dashboard() {
   const renderSpecificationsSection = () => (
     <section className="border-border min-w-0 rounded-t-lg border">
       <div className="border-border flex min-w-0 flex-wrap items-center justify-between gap-1.5 border-b px-4 py-3">
-        <h2 className="shrink-0 font-medium">Specifications</h2>
+        <h2 className="shrink-0 font-medium">{messages.dashboard.specifications}</h2>
         <span className="text-muted-foreground text-xs sm:text-sm">
-          {summary.specifications} specs · {summary.requirements} requirements
+          {formatMessage(messages.dashboard.specsCount, {
+            specs: summary.specifications,
+            requirements: summary.requirements,
+          })}
         </span>
       </div>
       <div className="bg-card divide-border min-w-0 divide-y">
@@ -861,7 +890,9 @@ export function Dashboard() {
                 </div>
                 <div className="shrink-0 text-right text-sm">
                   <div className="font-medium">{spec.requirements}</div>
-                  <div className="text-muted-foreground text-xs">requirements</div>
+                  <div className="text-muted-foreground text-xs">
+                    {messages.dashboard.requirements}
+                  </div>
                 </div>
               </div>
             </VTLink>
@@ -869,7 +900,7 @@ export function Dashboard() {
         })}
         {overview?.specifications.length === 0 && (
           <div className="text-muted-foreground px-4 py-6 text-center text-sm">
-            No specifications found.
+            {messages.dashboard.noSpecifications}
           </div>
         )}
       </div>
@@ -879,9 +910,9 @@ export function Dashboard() {
   const renderActiveChangesSection = () => (
     <section className="border-border flex min-w-0 flex-col rounded-t-lg border">
       <div className="border-border flex min-w-0 flex-wrap items-center justify-between gap-1.5 border-b px-4 py-3">
-        <h2 className="font-medium">Active Changes</h2>
+        <h2 className="font-medium">{messages.dashboard.activeChanges}</h2>
         <span className="text-muted-foreground text-xs sm:text-sm">
-          {summary.activeChanges} active
+          {formatMessage(messages.dashboard.activeCount, { count: summary.activeChanges })}
         </span>
       </div>
       <div className="bg-card divide-border flex min-w-0 flex-1 flex-col divide-y">
@@ -903,12 +934,15 @@ export function Dashboard() {
               : inferTrackedArtifactStatus(
                   status?.artifacts.map((artifact) => artifact.status) ?? []
                 )
-          const phase = classifyChangeWorkflowPhase({
-            hasStatus: Boolean(status),
-            isComplete: status?.isComplete ?? false,
-            tasksComplete: progress.total === 0 || progress.completed >= progress.total,
-            trackedArtifactStatus,
-          })
+          const phase = classifyChangeWorkflowPhase(
+            {
+              hasStatus: Boolean(status),
+              isComplete: status?.isComplete ?? false,
+              tasksComplete: progress.total === 0 || progress.completed >= progress.total,
+              trackedArtifactStatus,
+            },
+            messages.workflow
+          )
 
           return (
             <VTLink
@@ -956,7 +990,7 @@ export function Dashboard() {
                   <div className="font-medium">
                     {progress.completed}/{progress.total}
                   </div>
-                  <div className="text-muted-foreground text-xs">tasks</div>
+                  <div className="text-muted-foreground text-xs">{messages.dashboard.tasks}</div>
                 </div>
               </div>
               <div className="bg-muted h-1.5 rounded-full">
@@ -966,13 +1000,19 @@ export function Dashboard() {
                 />
               </div>
               <div className="text-muted-foreground mt-2 flex min-w-0 flex-wrap items-center justify-between gap-2 text-xs">
-                <span className="shrink-0">{taskPercent}% task completion</span>
+                <span className="shrink-0">
+                  {formatMessage(messages.dashboard.taskCompletion, { percent: taskPercent })}
+                </span>
                 {status ? (
                   <span className="min-w-0 truncate text-right">
-                    {doneArtifacts}/{totalArtifacts} artifacts · {status.schemaName}
+                    {formatMessage(messages.dashboard.artifactsSummary, {
+                      done: doneArtifacts,
+                      total: totalArtifacts,
+                      schema: status.schemaName,
+                    })}
                   </span>
                 ) : (
-                  <span>Artifacts status unavailable</span>
+                  <span>{messages.dashboard.artifactsStatusUnavailable}</span>
                 )}
               </div>
             </VTLink>
@@ -980,16 +1020,16 @@ export function Dashboard() {
         })}
         {!hasChanges && (
           <div className="text-muted-foreground px-4 py-6 text-center text-sm">
-            <div>No active changes.</div>
-            <div className="mt-1 text-xs">Recommended workflow start: Quick Propose</div>
+            <div>{messages.dashboard.noActiveChanges}</div>
+            <div className="mt-1 text-xs">{messages.dashboard.recommendedWorkflow}</div>
             <button
               type="button"
               onClick={runNewChange}
               className="text-primary mt-2 inline-flex items-center gap-1 hover:underline"
-              title="Open the advanced /opsx:new form"
+              title={messages.dashboard.openOpsxNewForm}
             >
               <Sparkles className="h-3.5 w-3.5" />
-              Open /opsx:new form
+              {messages.dashboard.openOpsxNewForm}
             </button>
           </div>
         )}
@@ -1002,21 +1042,21 @@ export function Dashboard() {
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h1 className="font-nav flex items-center gap-2 text-2xl font-bold">
           <LayoutDashboard className="h-6 w-6 shrink-0" />
-          Dashboard
+          {messages.dashboard.title}
         </h1>
         <button
           type="button"
           onClick={runPropose}
           className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-md px-4 py-2 text-sm hover:opacity-90"
-          title="Open Quick Propose."
+          title={messages.dashboard.startPropose}
         >
           <Sparkles className="h-4 w-4" />
-          Start Propose
+          {messages.dashboard.startPropose}
         </button>
       </div>
 
       <section className="space-y-2">
-        <h2 className="text-sm font-medium">Historical Trends</h2>
+        <h2 className="text-sm font-medium">{messages.dashboard.historicalTrends}</h2>
         {renderHistoryCards()}
       </section>
 

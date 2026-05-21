@@ -1,4 +1,6 @@
 import { Button } from '@/components/button'
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { terminalInvocationConfigStore } from '@/lib/terminal-invocation-config'
 import type {
   TerminalShellDefaults,
@@ -19,6 +21,8 @@ export function ShellProfileSettings({
   shellProfiles,
   defaultShellProfile,
 }: ShellProfileSettingsProps) {
+  const messages = useUiMessages()
+  const ti = messages.terminalInvocation
   const [editingShell, setEditingShell] = useState<TerminalShellProfile | null>(null)
   const [dialogOpen, setDialogOpen] = useState(false)
 
@@ -40,20 +44,24 @@ export function ShellProfileSettings({
     <div className="space-y-3">
       <div className="flex items-center justify-between gap-3">
         <div>
-          <h3 className="text-sm font-medium">Shells</h3>
+          <h3 className="text-sm font-medium">{ti.shells}</h3>
           <p className="text-muted-foreground mt-1 text-xs">
-            Effective platform default: <code>{shellDefaults.effectiveDefaultShell.command}</code>
+            {formatMessage(ti.effectivePlatformDefault, {
+              command: shellDefaults.effectiveDefaultShell.command,
+            })}
           </p>
         </div>
         <Button size="sm" onClick={openAddDialog}>
           <Plus className="h-3.5 w-3.5" />
-          Add Shell
+          {ti.addShell}
         </Button>
       </div>
 
       <div className="border-border divide-border overflow-hidden rounded-md border">
         {shellProfiles.map((shell) => {
           const isDefault = shell.id === defaultShellProfile.id
+          const editLabel = formatMessage(ti.editItem, { label: shell.label })
+          const removeLabel = formatMessage(ti.removeItem, { label: shell.label })
           return (
             <div
               key={shell.id}
@@ -79,14 +87,14 @@ export function ShellProfileSettings({
                   className="px-2 py-1 text-[11px]"
                   onClick={() => terminalInvocationConfigStore.setDefaultShellProfileId(shell.id)}
                 >
-                  Default
+                  {ti.defaultShellBadge}
                 </Button>
                 <button
                   type="button"
                   onClick={() => editShell(shell)}
                   className="hover:bg-muted rounded p-1"
-                  aria-label={`Edit ${shell.label}`}
-                  title={`Edit ${shell.label}`}
+                  aria-label={editLabel}
+                  title={editLabel}
                 >
                   <Pencil className="h-3.5 w-3.5" />
                 </button>
@@ -95,8 +103,8 @@ export function ShellProfileSettings({
                     type="button"
                     onClick={() => terminalInvocationConfigStore.removeCustomShellProfile(shell.id)}
                     className="inline-flex items-center justify-center rounded bg-red-600 p-1 text-white hover:bg-red-700 focus:outline-none focus:ring-1 focus:ring-red-500"
-                    aria-label={`Remove ${shell.label}`}
-                    title={`Remove ${shell.label}`}
+                    aria-label={removeLabel}
+                    title={removeLabel}
                   >
                     <Trash2 className="h-3.5 w-3.5" />
                   </button>

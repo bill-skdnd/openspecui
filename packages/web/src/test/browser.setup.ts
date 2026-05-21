@@ -1,2 +1,2 @@
-import './setup'
 import '../index.css'
+import './setup'

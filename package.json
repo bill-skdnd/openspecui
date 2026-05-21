@@ -75,9 +75,13 @@
   },
   "pnpm": {
     "onlyBuiltDependencies": [
+      "@lydell/node-pty",
       "@parcel/watcher",
       "better-sqlite3",
-      "@lydell/node-pty"
+      "esbuild",
+      "msw",
+      "sharp",
+      "workerd"
     ],
     "patchedDependencies": {}
   },

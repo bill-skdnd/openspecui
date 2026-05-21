@@ -1,3 +1,5 @@
+import { formatMessage } from '@/lib/i18n/languages'
+import type { UiMessages } from '@/lib/i18n/schema'
 import type { ToolInitState } from '@openspecui/core'
 
 export type InitToolsMode = 'auto' | 'selected' | 'all'
@@ -8,6 +10,8 @@ export interface SettingsInitActionState {
   title?: string
   helperText: string
 }
+
+export type SettingsInitMessages = UiMessages['settingsInit']
 
 export function buildSettingsInitArgs(options: {
   mode: InitToolsMode
@@ -63,44 +67,51 @@ export function countSelectedToolActions(
   return { newCount, repairCount }
 }
 
-export function formatSelectedInitLabel(counts: { newCount: number; repairCount: number }): string {
+export function formatSelectedInitLabel(
+  counts: { newCount: number; repairCount: number },
+  messages: SettingsInitMessages
+): string {
   if (counts.newCount > 0 && counts.repairCount > 0) {
-    return `Initialize selected (${counts.newCount} new, ${counts.repairCount} repair)`
+    return formatMessage(messages.selectedNewAndRepair, {
+      newCount: String(counts.newCount),
+      repairCount: String(counts.repairCount),
+    })
   }
   if (counts.newCount > 0) {
-    return `Initialize selected (${counts.newCount} new)`
+    return formatMessage(messages.selectedNewOnly, { newCount: String(counts.newCount) })
   }
   if (counts.repairCount > 0) {
-    return `Initialize selected (${counts.repairCount} repair)`
+    return formatMessage(messages.selectedRepairOnly, { repairCount: String(counts.repairCount) })
   }
-  return 'Initialize selected'
+  return messages.selectedDefault
 }
 
 export function canAutoInit(detectedToolIds: readonly string[]): boolean {
   return detectedToolIds.length > 0
 }
 
-export function getSettingsInitActionState(options: {
-  mode: InitToolsMode
-  selectedLabel: string
-  autoInitDisabled: boolean
-  hasSelectedToolActions: boolean
-}): SettingsInitActionState {
+export function getSettingsInitActionState(
+  options: {
+    mode: InitToolsMode
+    selectedLabel: string
+    autoInitDisabled: boolean
+    hasSelectedToolActions: boolean
+  },
+  messages: SettingsInitMessages
+): SettingsInitActionState {
   if (options.mode === 'auto') {
     if (options.autoInitDisabled) {
       return {
-        label: 'Initialize (auto-detect)',
+        label: messages.initAutoLabel,
         disabled: true,
-        title: 'No project tool directories detected yet. Use selected or all instead.',
-        helperText:
-          'Auto-detect only works when this project already contains tool directories such as .claude or .cursor. No project tool directories are currently detected.',
+        title: messages.initAutoDisabledTitle,
+        helperText: messages.initAutoDisabledHelper,
       }
     }
     return {
-      label: 'Initialize (auto-detect)',
+      label: messages.initAutoLabel,
       disabled: false,
-      helperText:
-        'Auto-detect uses the tool directories already present in this project, such as .claude or .cursor.',
+      helperText: messages.initAutoHelper,
     }
   }
 
@@ -108,18 +119,14 @@ export function getSettingsInitActionState(options: {
     return {
       label: options.selectedLabel,
       disabled: !options.hasSelectedToolActions,
-      title: options.hasSelectedToolActions
-        ? undefined
-        : 'Select at least one uninitialized or repairable tool first.',
-      helperText:
-        'Selected mode only includes the tools marked above. Exact-match tools are not reselected because they already match the current OpenSpec profile state.',
+      title: options.hasSelectedToolActions ? undefined : messages.initSelectedNoToolsTitle,
+      helperText: messages.initSelectedHelper,
     }
   }
 
   return {
-    label: 'Initialize with all tools',
+    label: messages.initAllLabel,
     disabled: false,
-    helperText:
-      'All mode initializes every OpenSpec-supported provider and repairs stale artifacts for the current profile when possible.',
+    helperText: messages.initAllHelper,
   }
 }

@@ -1,4 +1,5 @@
 import { MarkdownViewer } from '@/components/markdown-viewer'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import {
   useOpsxArtifactOutputSubscription,
   useOpsxGlobArtifactFilesSubscription,
@@ -7,6 +8,7 @@ import { useConfigSubscription } from '@/lib/use-subscription'
 import type { ArtifactStatus } from '@openspecui/core'
 import type { DocumentTranslationConfig } from '@openspecui/core/document-translation'
 import { AlertTriangle, CheckCircle2, Circle, FileText, Loader2 } from 'lucide-react'
+import { useMemo } from 'react'
 
 function isGlobPattern(pattern: string): boolean {
   return pattern.includes('*') || pattern.includes('?') || pattern.includes('[')
@@ -17,16 +19,20 @@ interface Props {
   artifact: ArtifactStatus
 }
 
-const statusConfig: Record<
-  ArtifactStatus['status'],
-  { label: string; className: string; icon: typeof Circle }
-> = {
-  done: { label: 'Done', className: 'text-emerald-500', icon: CheckCircle2 },
-  ready: { label: 'Ready', className: 'text-sky-500', icon: Circle },
-  blocked: { label: 'Blocked', className: 'text-amber-500', icon: AlertTriangle },
-}
-
 function ArtifactHeader({ artifact }: { artifact: ArtifactStatus }) {
+  const cv = useUiMessages().changeView
+  const statusConfig = useMemo(
+    () =>
+      ({
+        done: { label: cv.artifactDone, className: 'text-emerald-500', icon: CheckCircle2 },
+        ready: { label: cv.artifactReady, className: 'text-sky-500', icon: Circle },
+        blocked: { label: cv.artifactBlocked, className: 'text-amber-500', icon: AlertTriangle },
+      }) satisfies Record<
+        ArtifactStatus['status'],
+        { label: string; className: string; icon: typeof Circle }
+      >,
+    [cv]
+  )
   const status = statusConfig[artifact.status]
   const StatusIcon = status.icon
 
@@ -50,7 +56,7 @@ function ArtifactHeader({ artifact }: { artifact: ArtifactStatus }) {
         <div className="border-border flex items-start gap-2 rounded-md border border-amber-500/50 bg-amber-500/10 px-3 py-2 text-xs text-amber-700">
           <AlertTriangle className="h-4 w-4 shrink-0" />
           <div>
-            <div className="font-medium">Blocked by missing dependencies</div>
+            <div className="font-medium">{cv.blockedByDeps}</div>
             <div className="mt-1">{artifact.missingDeps.join(', ')}</div>
           </div>
         </div>
@@ -59,11 +65,21 @@ function ArtifactHeader({ artifact }: { artifact: ArtifactStatus }) {
   )
 }
 
+function NotYetGeneratedMessage() {
+  const cv = useUiMessages().changeView
+  return (
+    <div className="text-muted-foreground flex h-full items-center justify-center rounded-md border border-dashed p-6 text-sm">
+      {cv.notYetGenerated}
+    </div>
+  )
+}
+
 function SingleFileContent({
   changeId,
   artifact,
   translationConfig,
 }: Props & { translationConfig?: DocumentTranslationConfig }) {
+  const cv = useUiMessages().changeView
   const { data: content, isLoading } = useOpsxArtifactOutputSubscription(
     changeId,
     artifact.outputPath
@@ -72,7 +88,7 @@ function SingleFileContent({
   if (isLoading) {
     return (
       <div className="text-muted-foreground flex h-full items-center justify-center text-sm">
-        Loading output...
+        {cv.loadingOutput}
       </div>
     )
   }
@@ -87,12 +103,7 @@ function SingleFileContent({
     )
   }
 
-  return (
-    <div className="text-muted-foreground flex h-full items-center justify-center rounded-md border border-dashed p-6 text-sm">
-      Not yet generated. Use <strong className="mx-2 font-bold">Continue</strong> to generate this
-      artifact.
-    </div>
-  )
+  return <NotYetGeneratedMessage />
 }
 
 function GlobContent({
@@ -114,12 +125,7 @@ function GlobContent({
   }
 
   if (!files?.length) {
-    return (
-      <div className="text-muted-foreground flex h-full items-center justify-center rounded-md border border-dashed p-6 text-sm">
-        Not yet generated. Use <strong className="mx-2 font-bold">Continue</strong> to generate this
-        artifact.
-      </div>
-    )
+    return <NotYetGeneratedMessage />
   }
 
   return (

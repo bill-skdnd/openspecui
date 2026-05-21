@@ -1,3 +1,4 @@
+import { en } from '@/lib/i18n/locales/en'
 import type { ToolInitState } from '@openspecui/core'
 import { describe, expect, it } from 'vitest'
 import {
@@ -8,6 +9,8 @@ import {
   getSettingsInitActionState,
   getToolInitStatus,
 } from './settings-init'
+
+const initMessages = en.settingsInit
 
 function createToolState(toolId: string, status: ToolInitState['status']): ToolInitState {
   return {
@@ -68,10 +71,10 @@ describe('settings-init helpers', () => {
   })
 
   it('formats mixed selected labels', () => {
-    expect(formatSelectedInitLabel({ newCount: 2, repairCount: 1 })).toBe(
+    expect(formatSelectedInitLabel({ newCount: 2, repairCount: 1 }, initMessages)).toBe(
       'Initialize selected (2 new, 1 repair)'
     )
-    expect(formatSelectedInitLabel({ newCount: 0, repairCount: 2 })).toBe(
+    expect(formatSelectedInitLabel({ newCount: 0, repairCount: 2 }, initMessages)).toBe(
       'Initialize selected (2 repair)'
     )
   })
@@ -87,12 +90,15 @@ describe('settings-init helpers', () => {
 
   it('derives a disabled auto action when no detected project tools exist', () => {
     expect(
-      getSettingsInitActionState({
-        mode: 'auto',
-        selectedLabel: 'Initialize selected',
-        autoInitDisabled: true,
-        hasSelectedToolActions: false,
-      })
+      getSettingsInitActionState(
+        {
+          mode: 'auto',
+          selectedLabel: 'Initialize selected',
+          autoInitDisabled: true,
+          hasSelectedToolActions: false,
+        },
+        initMessages
+      )
     ).toEqual({
       label: 'Initialize (auto-detect)',
       disabled: true,
@@ -104,12 +110,15 @@ describe('settings-init helpers', () => {
 
   it('derives selected mode action state from the current selection counts', () => {
     expect(
-      getSettingsInitActionState({
-        mode: 'selected',
-        selectedLabel: 'Initialize selected (2 new, 1 repair)',
-        autoInitDisabled: false,
-        hasSelectedToolActions: true,
-      })
+      getSettingsInitActionState(
+        {
+          mode: 'selected',
+          selectedLabel: 'Initialize selected (2 new, 1 repair)',
+          autoInitDisabled: false,
+          hasSelectedToolActions: true,
+        },
+        initMessages
+      )
     ).toEqual({
       label: 'Initialize selected (2 new, 1 repair)',
       disabled: false,
@@ -120,12 +129,15 @@ describe('settings-init helpers', () => {
 
   it('derives all-tools action state with a single primary button label', () => {
     expect(
-      getSettingsInitActionState({
-        mode: 'all',
-        selectedLabel: 'Initialize selected',
-        autoInitDisabled: false,
-        hasSelectedToolActions: false,
-      })
+      getSettingsInitActionState(
+        {
+          mode: 'all',
+          selectedLabel: 'Initialize selected',
+          autoInitDisabled: false,
+          hasSelectedToolActions: false,
+        },
+        initMessages
+      )
     ).toEqual({
       label: 'Initialize with all tools',
       disabled: false,

@@ -36,6 +36,34 @@ function createCaller(partial: Partial<Context> = {}) {
 }
 
 describe('translation cache routers', () => {
+  it('updates user-level ui display locale', async () => {
+    const globalSettingsManager = {
+      readSettings: vi.fn(),
+      writeSettings: vi.fn(),
+    }
+    const caller = createCaller({
+      globalSettingsManager: globalSettingsManager as unknown as Context['globalSettingsManager'],
+    })
+
+    await expect(caller.globalSettings.update({ uiLocale: 'ko' })).resolves.toEqual({
+      success: true,
+    })
+    expect(globalSettingsManager.writeSettings).toHaveBeenCalledWith({ uiLocale: 'ko' })
+  })
+
+  it('rejects unsupported ui display locale values', async () => {
+    const globalSettingsManager = {
+      readSettings: vi.fn(),
+      writeSettings: vi.fn(),
+    }
+    const caller = createCaller({
+      globalSettingsManager: globalSettingsManager as unknown as Context['globalSettingsManager'],
+    })
+
+    await expect(caller.globalSettings.update({ uiLocale: 'fr' as 'ko' })).rejects.toThrow()
+    expect(globalSettingsManager.writeSettings).not.toHaveBeenCalled()
+  })
+
   it('updates user-level global translation cache settings', async () => {
     const globalSettingsManager = {
       readSettings: vi.fn(),

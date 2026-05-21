@@ -1,4 +1,6 @@
 import { MarkdownViewer } from '@/components/markdown-viewer'
+import { formatMessage } from '@/lib/i18n/languages'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import {
   useConfigSubscription,
   useSpecRawSubscription,
@@ -16,6 +18,7 @@ import { AlertCircle, AlertTriangle, ArrowLeft, CheckCircle, FileText, Info } fr
 import { useMemo, useRef } from 'react'
 
 export function SpecView() {
+  const sv = useUiMessages().specView
   const { specId } = useParams({ from: '/specs/$specId' })
   const location = useLocation()
   const handoff = readSharedElementHandoffState(location.state)
@@ -52,21 +55,33 @@ export function SpecView() {
                   {handoff.title ?? specId}
                 </span>
               </h1>
-              <p className="text-muted-foreground">ID: {handoff.subtitle ?? specId}</p>
+              <p className="text-muted-foreground">
+                {formatMessage(sv.idLabel, { id: handoff.subtitle ?? specId })}
+              </p>
             </div>
           </div>
           <div className="vt-detail-content route-loading animate-pulse rounded-lg border p-4">
-            Loading spec...
+            {sv.loading}
           </div>
         </div>
       )
     }
 
-    return <div className="route-loading animate-pulse">Loading spec...</div>
+    return <div className="route-loading animate-pulse">{sv.loading}</div>
   }
 
   if (!spec) {
-    return <div className="text-red-600">Spec not found</div>
+    return (
+      <div className="flex flex-col gap-3 p-4">
+        <div className="text-destructive flex items-center gap-2 text-sm">
+          <AlertCircle className="h-4 w-4" />
+          {sv.notFound}
+        </div>
+        <VTLink to="/specs" className="text-primary hover:underline">
+          {sv.backToSpecs}
+        </VTLink>
+      </div>
+    )
   }
 
   return (
@@ -93,6 +108,7 @@ function SpecContent({
     issues: Array<{ severity: string; message: string; path?: string }>
   } | null
 }) {
+  const sv = useUiMessages().specView
   const headerRef = useRef<HTMLDivElement | null>(null)
   const sharedDescriptor = useMemo(
     () => ({ family: 'specs', entityId: spec.id }) as const,
@@ -117,7 +133,7 @@ function SpecContent({
             />
             <span {...getSharedElementBinding(sharedDescriptor, 'title')}>{spec.name}</span>
           </h1>
-          <p className="text-muted-foreground">ID: {spec.id}</p>
+          <p className="text-muted-foreground">{formatMessage(sv.idLabel, { id: spec.id })}</p>
         </div>
       </div>
 
@@ -141,6 +157,7 @@ function ValidationStatus({
     issues: Array<{ severity: string; message: string; path?: string }>
   }
 }) {
+  const sv = useUiMessages().specView
   const errors = validation.issues.filter((i) => i.severity === 'ERROR')
   const warnings = validation.issues.filter((i) => i.severity === 'WARNING')
   const infos = validation.issues.filter((i) => i.severity === 'INFO')
@@ -156,7 +173,7 @@ function ValidationStatus({
           <AlertCircle className="h-5 w-5 text-red-500" />
         )}
         <span className={`font-medium ${validation.valid ? 'text-green-600' : 'text-red-600'}`}>
-          {validation.valid ? 'Validation Passed' : 'Validation Failed'}
+          {validation.valid ? sv.validationPassed : sv.validationFailed}
         </span>
       </div>
 

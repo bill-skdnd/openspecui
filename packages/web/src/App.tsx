@@ -6,6 +6,7 @@ import { PopArea, setPopRouter } from './components/layout/pop-area'
 import { ThemeBootstrap } from './components/theme-bootstrap'
 import './index.css'
 import { ArchiveModalProvider } from './lib/archive-modal-context'
+import { UiLocaleProvider } from './lib/i18n/ui-locale-context'
 import { navController } from './lib/nav-controller'
 import { createNavHistory } from './lib/nav-history'
 import { NotificationProvider } from './lib/notifications/context'
@@ -75,15 +76,17 @@ declare module '@tanstack/react-router' {
 export function App() {
   return (
     <QueryClientProvider client={queryClient}>
-      <ArchiveModalProvider>
-        <TerminalProvider>
-          <NotificationProvider>
-            <ViewTransitionsBootstrap />
-            <ThemeBootstrap />
-            <RouterProvider router={mainRouter} />
-          </NotificationProvider>
-        </TerminalProvider>
-      </ArchiveModalProvider>
+      <UiLocaleProvider>
+        <ArchiveModalProvider>
+          <TerminalProvider>
+            <NotificationProvider>
+              <ViewTransitionsBootstrap />
+              <ThemeBootstrap />
+              <RouterProvider router={mainRouter} />
+            </NotificationProvider>
+          </TerminalProvider>
+        </ArchiveModalProvider>
+      </UiLocaleProvider>
     </QueryClientProvider>
   )
 }

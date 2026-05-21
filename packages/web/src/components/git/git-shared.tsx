@@ -1,7 +1,8 @@
 import { Badge } from '@/components/badge'
 import type { DashboardGitAutoRefreshPreset } from '@/lib/dashboard-git'
 import { getDashboardGitEntryTimestamp } from '@/lib/dashboard-git'
-import { formatDateTime, formatRelativeTime } from '@/lib/format-time'
+import { formatDateTime } from '@/lib/format-time'
+import { useDateLocale, useFormatRelativeTime } from '@/lib/i18n/use-format-time'
 import {
   getSharedElementBinding,
   type SharedElementDescriptor,
@@ -117,6 +118,8 @@ export function GitEntryRow({
   selected?: boolean
   onSelect?: (entry: DashboardGitEntry, sourceElement: HTMLElement) => void
 }) {
+  const formatRelativeTime = useFormatRelativeTime()
+  const dateLocale = useDateLocale()
   const isCommit = entry.type === 'commit'
   const timestamp = getDashboardGitEntryTimestamp(entry)
   const timeLabel = timestamp
@@ -124,7 +127,7 @@ export function GitEntryRow({
     : isCommit
       ? 'unknown time'
       : 'working tree'
-  const timeTooltip = timestamp ? formatDateTime(timestamp) : undefined
+  const timeTooltip = timestamp ? formatDateTime(timestamp, dateLocale) : undefined
   const sharedDescriptor = getGitEntrySharedDescriptor(entry)
 
   return (

@@ -1,5 +1,6 @@
 import { Dialog } from '@/components/dialog'
 import { Select, type SelectOption } from '@/components/select'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import type {
   TerminalShellDefaults,
   TerminalShellProfile,
@@ -31,6 +32,10 @@ export function ShellProfileDialog({
   onClose,
   onSave,
 }: ShellProfileDialogProps) {
+  const messages = useUiMessages()
+  const ti = messages.terminalInvocation
+  const st = messages.settingsTerminal
+  const common = messages.common
   const [label, setLabel] = useState('')
   const [command, setCommand] = useState('')
   const [args, setArgs] = useState('')
@@ -71,7 +76,7 @@ export function ShellProfileDialog({
           ) : (
             <Plus className="text-primary h-4 w-4" />
           )}
-          <span>{shell ? 'Edit Shell' : 'Add Shell'}</span>
+          <span>{shell ? ti.editShell : ti.addShell}</span>
         </>
       }
       onClose={onClose}
@@ -83,7 +88,7 @@ export function ShellProfileDialog({
             onClick={onClose}
             className="border-border hover:bg-muted rounded-md border px-3 py-1.5 text-xs"
           >
-            Cancel
+            {common.cancel}
           </button>
           <button
             type="button"
@@ -92,23 +97,23 @@ export function ShellProfileDialog({
             className="bg-primary text-primary-foreground inline-flex items-center gap-2 rounded-md px-3 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-50"
           >
             {shell ? <Save className="h-3.5 w-3.5" /> : <Plus className="h-3.5 w-3.5" />}
-            {shell ? 'Save' : 'Add'}
+            {shell ? common.save : common.add}
           </button>
         </>
       }
     >
       <div className="grid gap-4">
         <label className="flex flex-col gap-1 text-xs font-medium">
-          Label
+          {ti.shellLabel}
           <input
             value={label}
             onChange={(event) => setLabel(event.target.value)}
-            placeholder="Shell label"
+            placeholder={st.shellLabelPlaceholder}
             className="bg-background border-border text-foreground focus:ring-primary rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1"
           />
         </label>
         <label className="flex flex-col gap-1 text-xs font-medium">
-          Command
+          {ti.shellCommand}
           <input
             value={command}
             onChange={(event) => setCommand(event.target.value)}
@@ -118,21 +123,21 @@ export function ShellProfileDialog({
         </label>
         <div className="grid gap-3 md:grid-cols-[minmax(0,1fr)_180px]">
           <label className="flex min-w-0 flex-col gap-1 text-xs font-medium">
-            Args
+            {ti.shellArgs}
             <input
               value={args}
               onChange={(event) => setArgs(event.target.value)}
-              placeholder="Shell args"
+              placeholder={st.shellArgsPlaceholder}
               className="bg-background border-border text-foreground focus:ring-primary rounded-md border px-3 py-2 text-sm focus:outline-none focus:ring-1"
             />
           </label>
           <label className="flex flex-col gap-1 text-xs font-medium">
-            Quote Style
+            {ti.quoteStyle}
             <Select
               value={quoteStyle}
               options={QUOTE_STYLE_OPTIONS}
               onValueChange={setQuoteStyle}
-              ariaLabel="Quote Style"
+              ariaLabel={ti.quoteStyle}
             />
           </label>
         </div>

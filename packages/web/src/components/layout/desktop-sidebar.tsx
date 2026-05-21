@@ -1,4 +1,5 @@
 import { getHostedScopedStorageKey } from '@/lib/hosted-session'
+import { useUiMessages } from '@/lib/i18n/ui-locale-context'
 import { getBasePath, isStaticMode } from '@/lib/static-mode'
 import { useDarkMode } from '@/lib/use-dark-mode'
 import { useNavLayout } from '@/lib/use-nav-controller'
@@ -29,6 +30,7 @@ function readDesktopSidebarCollapsed(): boolean {
 
 /** Desktop sidebar navigation */
 export function DesktopSidebar() {
+  const messages = useUiMessages()
   const isDark = useDarkMode()
   const navLayout = useNavLayout()
   const basePath = getBasePath()
@@ -43,7 +45,7 @@ export function DesktopSidebar() {
     }
   }, [collapsed])
 
-  const collapseLabel = collapsed ? 'Expand sidebar' : 'Collapse sidebar'
+  const collapseLabel = collapsed ? messages.layout.expandSidebar : messages.layout.collapseSidebar
 
   return (
     <nav
@@ -80,8 +82,8 @@ export function DesktopSidebar() {
       </div>
 
       <TopLayerEntryButton
-        label="Search"
-        text="Search"
+        label={messages.layout.openSearch}
+        text={messages.layout.search}
         icon={<Search className="h-4 w-4 shrink-0" />}
         collapsed={collapsed}
         size="desktop"
@@ -93,39 +95,47 @@ export function DesktopSidebar() {
         /* Static mode: simple nav list */
         <div className="flex flex-1 flex-col">
           <ul className="flex-1 space-y-1">
-            {navItems.map((item) => (
-              <li key={item.to}>
-                <Tooltip content={collapsed ? item.label : undefined} sideOffset={12}>
-                  <VTLink
-                    to={item.to}
-                    aria-label={collapsed ? item.label : undefined}
-                    title={collapsed ? item.label : undefined}
-                    className={`hover:bg-muted [&.active]:bg-primary [&.active]:text-primary-foreground flex items-center gap-2 rounded-md py-2 ${
-                      collapsed ? 'justify-center px-2' : 'px-3'
-                    }`}
-                  >
-                    <item.icon className="h-4 w-4 shrink-0" />
-                    {!collapsed ? (
-                      <span className="font-nav text-base tracking-[0.04em]">{item.label}</span>
-                    ) : null}
-                  </VTLink>
-                </Tooltip>
-              </li>
-            ))}
+            {navItems.map((item) => {
+              const label = messages.nav[item.labelKey]
+              return (
+                <li key={item.to}>
+                  <Tooltip content={collapsed ? label : undefined} sideOffset={12}>
+                    <VTLink
+                      to={item.to}
+                      aria-label={collapsed ? label : undefined}
+                      title={collapsed ? label : undefined}
+                      className={`hover:bg-muted [&.active]:bg-primary [&.active]:text-primary-foreground flex items-center gap-2 rounded-md py-2 ${
+                        collapsed ? 'justify-center px-2' : 'px-3'
+                      }`}
+                    >
+                      <item.icon className="h-4 w-4 shrink-0" />
+                      {!collapsed ? (
+                        <span className="font-nav text-base tracking-[0.04em]">{label}</span>
+                      ) : null}
+                    </VTLink>
+                  </Tooltip>
+                </li>
+              )
+            })}
           </ul>
           <div className="border-border space-y-1 border-t pt-4">
-            <Tooltip content={collapsed ? settingsItem.label : undefined} sideOffset={12}>
+            <Tooltip
+              content={collapsed ? messages.nav[settingsItem.labelKey] : undefined}
+              sideOffset={12}
+            >
               <VTLink
                 to={settingsItem.to}
-                aria-label={collapsed ? settingsItem.label : undefined}
-                title={collapsed ? settingsItem.label : undefined}
+                aria-label={collapsed ? messages.nav[settingsItem.labelKey] : undefined}
+                title={collapsed ? messages.nav[settingsItem.labelKey] : undefined}
                 className={`hover:bg-muted [&.active]:bg-primary [&.active]:text-primary-foreground flex items-center gap-2 rounded-md py-2 ${
                   collapsed ? 'justify-center px-2' : 'px-3'
                 }`}
               >
                 <settingsItem.icon className="h-4 w-4 shrink-0" />
                 {!collapsed ? (
-                  <span className="font-nav text-base tracking-[0.04em]">{settingsItem.label}</span>
+                  <span className="font-nav text-base tracking-[0.04em]">
+                    {messages.nav[settingsItem.labelKey]}
+                  </span>
                 ) : null}
               </VTLink>
             </Tooltip>
@@ -147,7 +157,7 @@ export function DesktopSidebar() {
           {/* Bottom area tabs (always rendered as drop target) */}
           {!collapsed ? (
             <div className="text-muted-foreground text-[10px] font-medium uppercase tracking-wider">
-              Bottom
+              {messages.layout.bottom}
             </div>
           ) : null}
           <div className="border-border border-t pt-2">

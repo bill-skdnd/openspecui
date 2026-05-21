@@ -44,6 +44,7 @@ describe('GlobalSettingsManager', () => {
 
     await expect(settingsManager.readSettings()).resolves.toEqual({
       translationCache: { entryLimit: 2000 },
+      uiLocale: 'en',
     })
   })
 
@@ -53,6 +54,7 @@ describe('GlobalSettingsManager', () => {
 
     await expect(settingsManager.readSettings()).resolves.toEqual({
       translationCache: { entryLimit: 2500 },
+      uiLocale: 'en',
     })
     await expect(readFile(settingsPath, 'utf-8')).resolves.toBe(
       '{\n  "translationCache": {\n    "entryLimit": 2500\n  }\n}'
@@ -82,5 +84,26 @@ describe('GlobalSettingsManager', () => {
         translationCache: { entryLimit: 12000 },
       })
     ).toEqual({ translationCache: { entryLimit: 12000 } })
+    expect(
+      toPersistedGlobalSettings({
+        translationCache: { entryLimit: DEFAULT_GLOBAL_SETTINGS.translationCache.entryLimit },
+        uiLocale: 'ko',
+      })
+    ).toEqual({ uiLocale: 'ko' })
+  })
+
+  it('persists uiLocale in global settings', async () => {
+    await settingsManager.writeSettings({ uiLocale: 'ko' })
+    clearCache()
+
+    await expect(settingsManager.readSettings()).resolves.toEqual({
+      translationCache: { entryLimit: DEFAULT_GLOBAL_SETTINGS.translationCache.entryLimit },
+      uiLocale: 'ko',
+    })
+    await expect(readFile(settingsPath, 'utf-8')).resolves.toBe('{\n  "uiLocale": "ko"\n}')
+
+    await settingsManager.writeSettings({ uiLocale: 'en' })
+    clearCache()
+    await expect(readFile(settingsPath, 'utf-8')).resolves.toBe('{}')
   })
 })

@@ -1,3 +1,5 @@
+import type { WorkflowPhaseLabels } from '@/lib/i18n/schema'
+
 export interface ChangeWorkflowPhaseInput {
   hasStatus: boolean
   isComplete: boolean
@@ -10,30 +12,40 @@ export interface ChangeWorkflowPhase {
   toneClass: string
 }
 
-export function classifyChangeWorkflowPhase(params: ChangeWorkflowPhaseInput): ChangeWorkflowPhase {
+const DEFAULT_WORKFLOW_PHASE_LABELS: WorkflowPhaseLabels = {
+  unknown: 'Unknown',
+  readyToArchive: 'Ready to Archive',
+  draft: 'Draft',
+  inExecution: 'In Execution',
+}
+
+export function classifyChangeWorkflowPhase(
+  params: ChangeWorkflowPhaseInput,
+  labels: WorkflowPhaseLabels = DEFAULT_WORKFLOW_PHASE_LABELS
+): ChangeWorkflowPhase {
   if (!params.hasStatus) {
     return {
-      label: 'Unknown',
+      label: labels.unknown,
       toneClass: 'border-border text-muted-foreground',
     }
   }
 
   if (params.isComplete && params.tasksComplete) {
     return {
-      label: 'Ready to Archive',
+      label: labels.readyToArchive,
       toneClass: 'border-emerald-500/40 text-emerald-700 dark:text-emerald-300',
     }
   }
 
   if (params.trackedArtifactStatus === 'blocked') {
     return {
-      label: 'Draft',
+      label: labels.draft,
       toneClass: 'border-amber-500/40 text-amber-700 dark:text-amber-300',
     }
   }
 
   return {
-    label: 'In Execution',
+    label: labels.inExecution,
     toneClass: 'border-primary/40 text-primary',
   }
 }
